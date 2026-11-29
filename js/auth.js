@@ -1,4 +1,4 @@
-import { buildKmzBlob, escapeHtml } from "./kmz.js";
+import { buildKmzBlob, escapeHtml, resizeImageToBlob } from "./kmz.js?v=2";
 
 /**
  * Account UI: email + password sign-in, registration, password reset by email,
@@ -19,6 +19,9 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
   const openAuthModalBtn = document.getElementById("openAuthModalBtn");
   const openMyTripsBtn = document.getElementById("openMyTripsBtn");
   const openBillingBtn = document.getElementById("openBillingBtn");
+  const downloadKmzMenu = document.getElementById("downloadKmzMenu");
+  const downloadOriginalKmzBtn = document.getElementById("downloadOriginalKmzBtn");
+  const loginForOriginalBtn = document.getElementById("loginForOriginalBtn");
   const logoutBtn = document.getElementById("logoutBtn");
   const openSaveModalBtn = document.getElementById("openSaveModalBtn");
 
@@ -64,6 +67,9 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
   const closeSaveModalBtn = document.getElementById("closeSaveModalBtn");
   const lockedDirDisplay = document.getElementById("lockedDirDisplay");
   const tripNameInput = document.getElementById("tripNameInput");
+  const saveImageQualitySelect = document.getElementById("saveImageQuality");
+  const saveQualityHelp = document.getElementById("saveQualityHelp");
+  const originalQualityOption = saveImageQualitySelect.querySelector('option[value="original"]');
   const saveKmzOnlyBtn = document.getElementById("saveKmzOnlyBtn");
   const saveImagesOnlyBtn = document.getElementById("saveImagesOnlyBtn");
   const shareResultBox = document.getElementById("shareResultBox");
@@ -269,9 +275,29 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
     return data;
   }
 
+  function updateSaveQualityAccess() {
+    const isSignedIn = Boolean(state.user);
+    downloadOriginalKmzBtn.style.display = isSignedIn ? "block" : "none";
+    loginForOriginalBtn.style.display = isSignedIn ? "none" : "block";
+    originalQualityOption.hidden = !isSignedIn;
+    originalQualityOption.disabled = !isSignedIn;
+
+    if (!isSignedIn && saveImageQualitySelect.value === "original") {
+      saveImageQualitySelect.value = "compact";
+    }
+
+    if (!isSignedIn) {
+      saveQualityHelp.textContent = "Sign in or register to unlock original-resolution mode. Compact images are available to everyone.";
+    } else if (saveImageQualitySelect.value === "original") {
+      saveQualityHelp.textContent = "Original-resolution files use more storage. Save as KMZ to embed them for hosted map popups and Google Earth; HEIC files are converted to JPEG for compatibility. Uploads remain subject to your plan's limits and the 64 MiB hosted KMZ limit.";
+    } else {
+      saveQualityHelp.textContent = "Photos are resized before saving to reduce KMZ size and server storage.";
+    }
+  }
+
   function updateUI() {
     const user = state.user;
-
+    document.documentElement.dataset.userSignedIn = user ? "true" : "false";
     if (user) {
       userBadge.textContent = user.email;
       userBadge.title = user.folderSlug ? `/trip/${user.folderSlug}/` : "";
@@ -290,6 +316,7 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
       accountDropdown.style.display = "none";
       verifyBanner.style.display = "none";
     }
+    updateSaveQualityAccess();
     renderBilling();
   }
 
@@ -390,6 +417,12 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
   });
 
   openAuthModalBtn.addEventListener("click", () => {
+    setMode("login");
+    openModal(authModal);
+  });
+
+  loginForOriginalBtn.addEventListener("click", () => {
+    downloadKmzMenu.open = false;
     setMode("login");
     openModal(authModal);
   });
@@ -553,6 +586,8 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
 
   closeSaveModalBtn.addEventListener("click", () => closeModal(saveModal));
 
+  saveImageQualitySelect.addEventListener("change", updateSaveQualityAccess);
+
   copySavedUrlBtn.addEventListener("click", async () => {
     await navigator.clipboard.writeText(generatedShareUrl.value);
     copySavedUrlBtn.textContent = "Copied!";
@@ -569,6 +604,7 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
 
     const tripSlug =
       tripNameInput.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-") || `trip-${Date.now()}`;
+    const imageQuality = saveImageQualitySelect.value;
     const active = getActivePhotos();
     if (!active.length) return;
 
@@ -582,19 +618,46 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
       const formData = new FormData();
       formData.append("trip_slug", tripSlug);
       formData.append("save_mode", saveMode);
+      formData.append("image_quality", imageQuality);
 
       if (saveMode === "kmz_only") {
-        const kmzBlob = await buildKmzBlob(active, tripSlug, isConnectPathChecked());
+        const kmzBlob = await buildKmzBlob(active, tripSlug, isConnectPathChecked(), imageQuality);
         formData.append("kmz_file", kmzBlob, `${tripSlug}.kmz`);
       } else {
         let attached = 0;
-        active.forEach((photo, idx) => {
-          if (photo.resizedBlob) {
-            const cleanName = photo.name.replace(/[^a-zA-Z0-9._-]/g, "_") || `photo_${idx + 1}.jpg`;
-            formData.append("photos[]", photo.resizedBlob, cleanName);
-            attached++;
+        for (let idx = 0; idx < active.length; idx++) {
+          const photo = active[idx];
+          let blob = imageQuality === "original"
+            ? (photo.originalBlob || photo.resizedBlob)
+            : (photo.resizedBlob || photo.originalBlob);
+          if (!blob) continue;
+
+          const originalName = (photo.originalName || photo.name || `photo_${idx + 1}.jpg`)
+            .split(/[\\/]/).pop();
+          let extension = originalName.includes(".")
+            ? originalName.split(".").pop().toLowerCase()
+            : "";
+
+          if (imageQuality === "compact" && photo.resizedBlob && blob === photo.resizedBlob
+              && blob !== photo.originalBlob) {
+            extension = "jpg";
+          } else if (["heic", "heif"].includes(extension)) {
+            // Keep the original pixel dimensions but convert HEIC to JPEG so
+            // browsers and the server can display the full-resolution image.
+            blob = await resizeImageToBlob(blob, Number.POSITIVE_INFINITY, 0.96);
+            extension = "jpg";
           }
-        });
+
+          if (!["jpg", "jpeg", "png", "webp"].includes(extension)) {
+            extension = blob.type === "image/png" ? "png"
+              : blob.type === "image/webp" ? "webp" : "jpg";
+          }
+
+          const stem = originalName.replace(/\.[^.]+$/, "")
+            .replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100) || `photo_${idx + 1}`;
+          formData.append("photos[]", blob, `${stem}.${extension}`);
+          attached++;
+        }
         if (attached === 0) throw new Error("No image blobs available to upload.");
       }
 

@@ -1,5 +1,5 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/mxetjbte/public_html/
-    - /bin/rsync -av --exclude='.git' --exclude='.cpanel.yml' ./ $DEPLOYPATH
+    - export DEPLOYPATH=/home1/mxetjbte/public_html/
+    - /usr/bin/rsync -av --exclude-from='.deployignore' ./ $DEPLOYPATH

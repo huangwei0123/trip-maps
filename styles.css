@@ -219,6 +219,50 @@ header {
   font-size: 0.8rem;
 }
 
+.toolbar-download-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.toolbar-download-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.toolbar-download-menu > summary:hover,
+.toolbar-download-menu[open] > summary {
+  background: var(--primary-hover);
+}
+
+.toolbar-download-menu .dropdown-menu {
+  min-width: 210px;
+}
+
+.quality-field select {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.quality-field small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
 .basemap-menu > summary {
   gap: 6px;
   padding: 6px 9px;

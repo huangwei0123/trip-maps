@@ -116,6 +116,9 @@ function renderActivity(recent) {
       let detail = "";
       if (item.event === "link_created" && item.path) {
         detail = ` <code>${escapeHtml(item.path)}</code>`;
+        if (item.quality) {
+          detail += ` <span class="usage-muted-inline">(${item.quality === "original" ? "original resolution" : "compact"})</span>`;
+        }
         if (item.bytes_human) {
           detail += ` <span class="usage-muted-inline">(${escapeHtml(item.bytes_human)})</span>`;
         }
