@@ -1,0 +1,30 @@
+# Git & Deployment Metadata
+.git/
+.gitignore
+.cpanel.yml
+.deployignore
+
+# Editor / Temporary Files
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Sensitive Credentials & Server Configs
+.env
+.env.*
+config.php
+config.sample.php
+
+# Server-Only Directories (Protected if you add --delete later)
+cgi-bin/
+.well-known/
+
+# Documentation & Non-Web Project Files
+*.md
+README
+*.sql
+*.sh
+*.ps1
+migrations/
+examples/
