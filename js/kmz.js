@@ -16,9 +16,13 @@ export function resolveKmzFetchUrl(inputUrl) {
 }
 
 export function resizeImageToBlob(file, maxWidth = 1000, quality = 0.82) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`Could not decode image "${file.name || "image"}".`));
+    };
     img.onload = () => {
       let width = img.width;
       let height = img.height;
@@ -30,12 +34,59 @@ export function resizeImageToBlob(file, maxWidth = 1000, quality = 0.82) {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error("Could not create an image canvas."));
+        return;
+      }
       ctx.drawImage(img, 0, 0, width, height);
       URL.revokeObjectURL(url);
-      canvas.toBlob((blob) => resolve(blob), "image/jpeg", quality);
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("Could not encode image."));
+      }, "image/jpeg", quality);
     };
     img.src = url;
   });
+}
+
+function filenameExtension(filename = "") {
+  const leaf = String(filename).split(/[\\/]/).pop() || "";
+  const dot = leaf.lastIndexOf(".");
+  return dot >= 0 ? leaf.slice(dot + 1).toLowerCase() : "";
+}
+
+function extensionForMime(type = "") {
+  if (type === "image/png") return "png";
+  if (type === "image/webp") return "webp";
+  return "jpg";
+}
+
+async function getKmzImageAsset(photo, imageQuality) {
+  let blob = imageQuality === "original"
+    ? (photo.originalBlob || photo.resizedBlob)
+    : (photo.resizedBlob || photo.originalBlob);
+  if (!blob) return null;
+
+  let filename = imageQuality === "original"
+    ? (photo.originalName || photo.name)
+    : (photo.originalBlob && blob === photo.resizedBlob && blob !== photo.originalBlob
+      ? "photo.jpg"
+      : (photo.originalName || photo.name));
+  let extension = filenameExtension(filename) || extensionForMime(blob.type);
+
+  // Keep original pixels while converting formats not reliably shown by
+  // Google Earth (HEIC/HEIF and WebP) to a high-quality JPEG for the KMZ.
+  if (imageQuality === "original" && ["heic", "heif", "webp"].includes(extension)) {
+    blob = await resizeImageToBlob(blob, Number.POSITIVE_INFINITY, 0.96);
+    extension = "jpg";
+  }
+
+  if (!["jpg", "jpeg", "png", "webp"].includes(extension)) {
+    extension = extensionForMime(blob.type);
+  }
+
+  return { blob, extension };
 }
 
 export async function parseKmzBuffer(arrayBuffer) {
@@ -122,6 +173,8 @@ export async function parseKmzBuffer(arrayBuffer) {
       dateStr: plainDesc || `${lat.toFixed(5)}, ${lon.toFixed(5)}`,
       previewUrl,
       resizedBlob: matchedBlob,
+      originalBlob: matchedBlob,
+      originalName: imgEl ? (imgEl.getAttribute("src") || "").split(/[\\/]/).pop() : name,
       enabled: true,
       marker: null,
     });
@@ -130,7 +183,7 @@ export async function parseKmzBuffer(arrayBuffer) {
   return { docTitle, photos };
 }
 
-export async function buildKmzBlob(activePhotos, docTitle, connectPath) {
+export async function buildKmzBlob(activePhotos, docTitle, connectPath, imageQuality = "compact") {
   const zip = new JSZip();
   const imgFolder = zip.folder("images");
 
@@ -154,12 +207,15 @@ export async function buildKmzBlob(activePhotos, docTitle, connectPath) {
     </Style>
 `;
 
-  activePhotos.forEach((photo, idx) => {
+  for (let idx = 0; idx < activePhotos.length; idx++) {
+    const photo = activePhotos[idx];
     let imgHtml = "";
-    if (photo.resizedBlob) {
-      const safeFilename = `photo_${idx + 1}.jpg`;
-      imgFolder.file(safeFilename, photo.resizedBlob);
-      imgHtml = `<img src="images/${safeFilename}" width="420" /><br/>`;
+    const imageAsset = await getKmzImageAsset(photo, imageQuality);
+    if (imageAsset) {
+      const safeFilename = `photo_${idx + 1}.${imageAsset.extension}`;
+      imgFolder.file(safeFilename, imageAsset.blob);
+      const widthAttribute = imageQuality === "original" ? "" : ' width="420"';
+      imgHtml = `<img src="images/${safeFilename}"${widthAttribute} /><br/>`;
     }
 
     const descHtml = `${imgHtml}<b>Details:</b> ${escapeHtml(photo.dateStr)}<br/><b>Coordinates:</b> ${photo.lat.toFixed(6)}, ${photo.lon.toFixed(6)}`;
@@ -172,7 +228,7 @@ export async function buildKmzBlob(activePhotos, docTitle, connectPath) {
         <coordinates>${photo.lon},${photo.lat},${photo.alt}</coordinates>
       </Point>
     </Placemark>\n`;
-  });
+  }
 
   if (connectPath && activePhotos.length > 1) {
     const coordString = activePhotos.map((p) => `${p.lon},${p.lat},${p.alt}`).join(" ");

@@ -4,9 +4,9 @@ import {
   parseKmzBuffer,
   resizeImageToBlob,
   resolveKmzFetchUrl
-} from "./kmz.js";
+} from "./kmz.js?v=2";
 import { createMapController } from "./map.js?v=2";
-import { initAccountSystem } from "./auth.js?v=11";
+import { initAccountSystem } from "./auth.js?v=13";
 
 const DEFAULT_DEMO_KMZ = "examples/sanitas-20261121.kmz";
 const FEATURED_PHOTO_NAME = "IMG_8882.JPEG";
@@ -27,6 +27,7 @@ const photoList = document.getElementById("photoList");
 const statsBar = document.getElementById("statsBar");
 const statusText = document.getElementById("statusText");
 const downloadKmzBtn = document.getElementById("downloadKmzBtn");
+const downloadOriginalKmzBtn = document.getElementById("downloadOriginalKmzBtn");
 const clearBtn = document.getElementById("clearBtn");
 const removeNoGpsBtn = document.getElementById("removeNoGpsBtn");
 const connectPathCheckbox = document.getElementById("connectPathCheckbox");
@@ -145,6 +146,7 @@ function updateUI() {
   const count = getActivePhotos().length;
   statsBar.firstElementChild.textContent = `${count} geotagged pin${count === 1 ? "" : "s"}`;
   downloadKmzBtn.disabled = count === 0;
+  downloadOriginalKmzBtn.disabled = count === 0;
   openSaveModalBtn.disabled = count === 0;
   resetViewBtn.disabled = count === 0;
   clearBtn.disabled = photoList.children.length === 0;
@@ -343,6 +345,8 @@ async function handleFiles(fileList) {
           dateStr: isNaN(dateObj) ? "Unknown date" : dateObj.toLocaleString(),
           previewUrl,
           resizedBlob,
+          originalBlob: file,
+          originalName: file.name,
           enabled: true,
           marker: null,
         };
@@ -423,25 +427,48 @@ removeNoGpsBtn.addEventListener("click", () => {
 
 clearBtn.addEventListener("click", () => resetWorkspace(true));
 
-downloadKmzBtn.addEventListener("click", async () => {
+async function downloadKmz(imageQuality, button) {
   const active = getActivePhotos();
   if (!active.length) return;
 
   downloadKmzBtn.disabled = true;
-  downloadKmzBtn.textContent = "Building KMZ...";
+  downloadOriginalKmzBtn.disabled = true;
+  const originalLabel = button.textContent;
+  button.textContent = "Building...";
+  button.closest("details").open = false;
 
-  const kmzBlob = await buildKmzBlob(active, pageTitle.textContent, connectPathCheckbox.checked);
-  const downloadUrl = URL.createObjectURL(kmzBlob);
-  const a = document.createElement("a");
-  a.href = downloadUrl;
-  a.download = "photoonmaps_trip.kmz";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(downloadUrl);
+  try {
+    const kmzBlob = await buildKmzBlob(
+      active,
+      pageTitle.textContent,
+      connectPathCheckbox.checked,
+      imageQuality
+    );
+    const downloadUrl = URL.createObjectURL(kmzBlob);
+    const a = document.createElement("a");
+    a.href = downloadUrl;
+    a.download = imageQuality === "original"
+      ? "photoonmaps_trip_original.kmz"
+      : "photoonmaps_trip_compact.kmz";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(downloadUrl);
+  } catch (err) {
+    alert(`Could not build KMZ: ${err.message}`);
+  } finally {
+    button.textContent = originalLabel;
+    updateUI();
+  }
+}
 
-  downloadKmzBtn.disabled = false;
-  downloadKmzBtn.textContent = "Download .KMZ";
+downloadKmzBtn.addEventListener("click", () => downloadKmz("compact", downloadKmzBtn));
+downloadOriginalKmzBtn.addEventListener("click", () => {
+  if (document.documentElement.dataset.userSignedIn !== "true") {
+    document.getElementById("openAuthModalBtn").click();
+    return;
+  }
+  downloadKmz("original", downloadOriginalKmzBtn);
 });
 
 const account = initAccountSystem({

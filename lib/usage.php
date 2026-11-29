@@ -421,7 +421,7 @@ function usage_summary(string $viewer, bool $includeAll, array $accounts = []): 
             'user' => $eventUser,
             'event' => $event['event'],
         ];
-        foreach (['trip', 'mode', 'path', 'bytes', 'photos', 'files', 'via'] as $key) {
+        foreach (['trip', 'mode', 'quality', 'path', 'bytes', 'photos', 'files', 'via'] as $key) {
             if (isset($event[$key])) {
                 $row[$key] = $event[$key];
             }

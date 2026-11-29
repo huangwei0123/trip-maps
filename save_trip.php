@@ -31,6 +31,10 @@ $saveMode = (string) ($_POST['save_mode'] ?? 'kmz_only');
 if (!in_array($saveMode, ['kmz_only', 'images_only'], true)) {
     json_fail('Unknown save mode.', 400);
 }
+$imageQuality = (string) ($_POST['image_quality'] ?? 'compact');
+if (!in_array($imageQuality, ['compact', 'original'], true)) {
+    json_fail('Unknown image quality.', 400);
+}
 
 $tripRoot = __DIR__ . '/trip/' . $folderSlug;
 $tripDir = $tripRoot . '/' . $tripSlug;
@@ -189,6 +193,7 @@ unlock_user_storage($lock);
 usage_log('link_created', $folderSlug, [
     'trip'   => $tripSlug,
     'mode'   => $saveMode,
+    'quality' => $imageQuality,
     'path'   => $relativeKmzPath !== null ? $relativeKmzPath : "trip/$folderSlug/$tripSlug/",
     'bytes'  => $uploadedBytes,
     'photos' => count($savedPhotos),
