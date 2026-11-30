@@ -314,8 +314,8 @@ function usage_human_bytes($bytes): string
 }
 
 /**
- * Admins are configured either with the PHOTOONMAPS_ADMINS environment
- * variable (comma separated) or stats/admins.json (["alice", "bob"]).
+ * Admins are configured by account email or folder slug, either with the
+ * PHOTOONMAPS_ADMINS environment variable or stats/admins.json.
  */
 function usage_is_admin(string $folderSlug, string $email = ''): bool
 {
