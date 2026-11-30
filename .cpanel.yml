@@ -2,4 +2,4 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home1/mxetjbte/public_html/
-    - /usr/bin/rsync -av --exclude-from='.deployignore' ./ $DEPLOYPATH
+    - /usr/bin/rsync -rlptD --no-perms --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r --exclude-from='.deployignore' ./ $DEPLOYPATH
