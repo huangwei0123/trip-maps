@@ -16,14 +16,16 @@ The `feature/usage-tracking` branch records lightweight usage statistics:
 | Storage used | live scan of `trip/<folder-slug>/` |
 | Links created | `link_created` event on every successful save in `save_trip.php` |
 | Trips deleted | `trip_deleted` event from `my_trips.php` |
+| Visitor sessions | One approximate visitor count per PHP session per UTC day |
 
 Events are appended to `stats/events.jsonl` (one JSON object per line, auto-rotated at ~2 MB). The `stats/` folder is denied direct web access with `.htaccess` and is ignored by git, along with `trip/`.
+Anonymous traffic is stored separately as daily aggregate counts in `stats/visits.json`, using the site's existing session cookie. It does not store IP addresses, user agents, or persistent visitor IDs. Counts are approximate sessions, not exact people, and begin after this feature is deployed.
 
 Users are identified by their `folder_slug` (their directory name under `trip/`); the dashboard also shows the account email.
 
 ### Dashboard
 
-Open `usage.html` (also linked from the **Usage** button after login). A normal user sees only their own row and activity; an admin sees every account.
+Open `usage.html` (also linked from the **Usage** button after login). A normal user sees only their own row and activity; an admin sees every account and site-wide visitor session totals.
 
 ### Making an admin
 

@@ -8,6 +8,7 @@ const tableBodyEl = document.getElementById("usageTableBody");
 const activityEl = document.getElementById("usageActivity");
 const scopeEl = document.getElementById("usageScope");
 const userBadgeEl = document.getElementById("usageUserBadge");
+const siteVisitNoteEl = document.getElementById("siteVisitNote");
 
 const EVENT_LABELS = {
   register: "created an account",
@@ -52,13 +53,21 @@ function eventLabel(event) {
   return EVENT_LABELS[event] || String(event).replace(/_/g, " ");
 }
 
-function renderCards(totals, isAdmin) {
+function renderCards(totals, isAdmin, siteVisits) {
   const cards = [
     { label: isAdmin ? "People" : "Your account", value: isAdmin ? totals.users : 1 },
     { label: "Logins", value: totals.logins },
     { label: "Links created", value: totals.links },
     { label: "Storage used", value: totals.storage_human },
   ];
+
+  if (isAdmin && siteVisits) {
+    cards.push(
+      { label: "Visitor sessions today (UTC)", value: siteVisits.today_sessions },
+      { label: "Visitor sessions · 30 days", value: siteVisits.last_30_days },
+      { label: "Visitor sessions · all time", value: siteVisits.all_time_sessions }
+    );
+  }
 
   cardsEl.innerHTML = cards
     .map(
@@ -170,9 +179,10 @@ async function loadUsage() {
       ? "Showing all accounts"
       : "Showing your account only";
 
-    renderCards(data.totals, data.is_admin);
+    renderCards(data.totals, data.is_admin, data.site_visits);
     renderTable(data.users);
     renderActivity(data.recent);
+    siteVisitNoteEl.style.display = data.is_admin ? "block" : "none";
   } catch (err) {
     loadingEl.style.display = "none";
     errorEl.style.display = "block";

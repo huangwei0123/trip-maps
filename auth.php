@@ -28,6 +28,7 @@ try {
         /* ------------------------------------------------------- status -- */
         case 'status': {
             $user = current_user();
+            usage_record_visit();
 
             json_out([
                 'success'        => true,
