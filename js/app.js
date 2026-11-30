@@ -18,7 +18,7 @@ const previewChannel = new BroadcastChannel("photoonmaps_preview_channel");
 const pageTitle = document.getElementById("pageTitle");
 const kmzUrlInput = document.getElementById("kmzUrlInput");
 const loadUrlBtn = document.getElementById("loadUrlBtn");
-const loadDemoBtn = document.getElementById("loadDemoBtn");
+const examplesMenu = document.getElementById("examplesMenu");
 const resetViewBtn = document.getElementById("resetViewBtn");
 const openSaveModalBtn = document.getElementById("openSaveModalBtn");
 const dropzone = document.getElementById("dropzone");
@@ -409,9 +409,15 @@ resetViewBtn.addEventListener("click", () => {
   mapCtrl.fitToPins(getActivePhotos(), terrain3dCheckbox.checked, true);
 });
 
-loadDemoBtn.addEventListener("click", () => {
-  kmzUrlInput.value = DEFAULT_DEMO_KMZ;
-  loadKmzFromUrl(DEFAULT_DEMO_KMZ, false, FEATURED_PHOTO_NAME);
+examplesMenu.querySelectorAll("[data-example-kmz]").forEach((exampleButton) => {
+  exampleButton.addEventListener("click", () => {
+    const kmzPath = exampleButton.dataset.exampleKmz;
+    const featuredPhoto = kmzPath === DEFAULT_DEMO_KMZ ? FEATURED_PHOTO_NAME : null;
+
+    examplesMenu.open = false;
+    kmzUrlInput.value = kmzPath;
+    loadKmzFromUrl(kmzPath, true, featuredPhoto);
+  });
 });
 
 loadUrlBtn.addEventListener("click", () => {
