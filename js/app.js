@@ -13,6 +13,7 @@ const FEATURED_PHOTO_NAME = "IMG_8882.JPEG";
 
 let geotaggedPhotos = [];
 let previewWindow = null;
+let previewReturnFocus = null;
 const previewChannel = new BroadcastChannel("photoonmaps_preview_channel");
 
 const pageTitle = document.getElementById("pageTitle");
@@ -36,6 +37,8 @@ const basemapMenu = document.getElementById("basemapMenu");
 const basemapCurrentLabel = document.getElementById("basemapCurrentLabel");
 const photoSidebar = document.getElementById("photoSidebar");
 const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
+const photoPreviewModal = document.getElementById("photoPreviewModal");
+const photoPreviewFrame = document.getElementById("photoPreviewFrame");
 
 function getActivePhotos() {
   return geotaggedPhotos.filter((p) => p.enabled !== false);
@@ -78,9 +81,53 @@ function buildPreviewPayload(selectedItem) {
   return { items, index: idx };
 }
 
-function openInSinglePreviewTab(item) {
+function openInlinePreview(viewerUrl, returnFocus = null) {
+  previewReturnFocus = returnFocus || document.activeElement;
+  photoPreviewFrame.src = viewerUrl;
+  photoPreviewModal.classList.add("open");
+  photoPreviewModal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("photo-preview-open");
+}
+
+function closeInlinePreview() {
+  if (!photoPreviewModal.classList.contains("open")) return;
+  photoPreviewModal.classList.remove("open");
+  photoPreviewModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("photo-preview-open");
+  photoPreviewFrame.src = "about:blank";
+
+  if (previewReturnFocus && previewReturnFocus.isConnected && previewReturnFocus.focus) {
+    previewReturnFocus.focus({ preventScroll: true });
+  }
+  previewReturnFocus = null;
+}
+
+window.addEventListener("message", (event) => {
+  if (event.source !== photoPreviewFrame.contentWindow) return;
+  if (event.data && event.data.type === "photoonmaps_close_preview") {
+    closeInlinePreview();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && photoPreviewModal.classList.contains("open")) {
+    closeInlinePreview();
+  }
+});
+
+function openInSinglePreviewTab(item, returnFocus = null) {
   if (!item.previewUrl) return;
   const payload = buildPreviewPayload(item);
+  const viewerUrl = `viewer.html#${encodeURIComponent(JSON.stringify(payload))}`;
+
+  // iOS browsers and in-app webviews may open window.open() outside the
+  // current page. Use an in-page viewer on touch-sized screens so closing
+  // the photo returns to this exact map and scroll position.
+  const useInlineViewer = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+  if (useInlineViewer) {
+    openInlinePreview(viewerUrl, returnFocus);
+    return;
+  }
 
   if (previewWindow && !previewWindow.closed) {
     previewChannel.postMessage(payload);
@@ -88,13 +135,16 @@ function openInSinglePreviewTab(item) {
     return;
   }
 
-  const viewerUrl = `viewer.html#${encodeURIComponent(JSON.stringify(payload))}`;
   previewWindow = window.open(
     viewerUrl,
     "photoonmaps_view",
     "width=1100,height=820,resizable=yes,scrollbars=yes"
   );
-  if (previewWindow) previewWindow.focus();
+  if (previewWindow) {
+    previewWindow.focus();
+  } else {
+    openInlinePreview(viewerUrl, returnFocus);
+  }
 }
 
 const mapCtrl = createMapController({
@@ -210,7 +260,7 @@ function appendSidebarItem(item, hasGps) {
   if (openBtn) {
     openBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      openInSinglePreviewTab(item);
+      openInSinglePreviewTab(item, openBtn);
     });
   }
 
@@ -218,12 +268,12 @@ function appendSidebarItem(item, hasGps) {
   if (imgThumb && item.previewUrl) {
     imgThumb.addEventListener("click", (e) => {
       e.stopPropagation();
-      openInSinglePreviewTab(item);
+      openInSinglePreviewTab(item, imgThumb);
     });
     imgThumb.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      openInSinglePreviewTab(item);
+      openInSinglePreviewTab(item, imgThumb);
     });
   }
 
