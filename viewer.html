@@ -13,13 +13,14 @@
       display: flex;
       flex-direction: column;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       user-select: none;
     }
     .topbar {
       background: #18181b;
       border-bottom: 1px solid #27272a;
-      padding: 10px 18px;
+      padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -82,6 +83,12 @@
       opacity: 0.35;
       cursor: not-allowed;
     }
+    button.close-btn {
+      min-width: 38px;
+      padding-right: 10px;
+      padding-left: 10px;
+      font-size: 1.05rem;
+    }
     .download-btn {
       background: #1a73e8;
       color: #fff;
@@ -101,7 +108,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px 56px;
+      padding: 14px 56px calc(14px + env(safe-area-inset-bottom));
       overflow: hidden;
     }
     img {
@@ -154,6 +161,7 @@
       <button class="nav-btn" id="prevBtn" title="Previous photo (Left Arrow)">&larr; Previous</button>
       <button class="nav-btn" id="nextBtn" title="Next photo (Right Arrow)">Next &rarr;</button>
       <a class="download-btn" id="downloadLink" href="#" download>Download</a>
+      <button class="nav-btn close-btn" id="closeViewerBtn" type="button" title="Close photo viewer" aria-label="Close photo viewer">&times;</button>
     </div>
   </div>
 
@@ -178,6 +186,18 @@
     const nextBtn = document.getElementById("nextBtn");
     const sidePrevBtn = document.getElementById("sidePrevBtn");
     const sideNextBtn = document.getElementById("sideNextBtn");
+    const closeViewerBtn = document.getElementById("closeViewerBtn");
+
+    closeViewerBtn.addEventListener("click", () => {
+      if (window.parent !== window) {
+        const targetOrigin = window.location.origin === "null" ? "*" : window.location.origin;
+        window.parent.postMessage({ type: "photoonmaps_close_preview" }, targetOrigin);
+      } else if (window.opener && !window.opener.closed) {
+        window.close();
+      } else if (window.history.length > 1) {
+        window.history.back();
+      }
+    });
 
     function renderCurrentPhoto(notifyMap = false) {
       if (!playlist.length) return;
@@ -227,6 +247,8 @@
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         stepPhoto(1);
+      } else if (e.key === "Escape") {
+        closeViewerBtn.click();
       }
     });
 
