@@ -38,11 +38,15 @@ if ($action === 'list') {
             $kmzFile  = !empty($kmzFiles) ? basename($kmzFiles[0]) : null;
 
             $images     = glob($tripPath . '/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', GLOB_BRACE) ?: [];
-            $imageCount = count($images);
+            $originalImages = glob($tripPath . '/originals/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', GLOB_BRACE) ?: [];
+            $imageCount = count($images) + count($originalImages);
 
             if ($kmzFile || $imageCount > 0) {
                 $mtime     = $kmzFile ? filemtime($tripPath . '/' . $kmzFile) : filemtime($tripPath);
                 $sizeBytes = $kmzFile ? filesize($tripPath . '/' . $kmzFile) : 0;
+                foreach ($originalImages as $originalImage) {
+                    $sizeBytes += (int) @filesize($originalImage);
+                }
 
                 $trips[] = [
                     'slug'        => $slug,

@@ -62,6 +62,22 @@ function extensionForMime(type = "") {
   return "jpg";
 }
 
+export async function prepareOriginalImageAsset(photo) {
+  let blob = photo.originalBlob || photo.resizedBlob;
+  if (!blob) return null;
+
+  const filename = photo.originalName || photo.name || "";
+  let extension = filenameExtension(filename) || extensionForMime(blob.type);
+  if (!["jpg", "jpeg", "png", "webp"].includes(extension)) {
+    // Keep source pixel dimensions while converting HEIC/HEIF and other
+    // unsupported formats to a web-compatible full-resolution JPEG.
+    blob = await resizeImageToBlob(blob, Number.POSITIVE_INFINITY, 0.96);
+    extension = "jpg";
+  }
+
+  return { blob, extension };
+}
+
 async function getKmzImageAsset(photo, imageQuality) {
   let blob = imageQuality === "original"
     ? (photo.originalBlob || photo.resizedBlob)
@@ -75,15 +91,27 @@ async function getKmzImageAsset(photo, imageQuality) {
       : (photo.originalName || photo.name));
   let extension = filenameExtension(filename) || extensionForMime(blob.type);
 
-  // Keep original pixels while converting formats not reliably shown by
-  // Google Earth (HEIC/HEIF and WebP) to a high-quality JPEG for the KMZ.
-  if (imageQuality === "original" && ["heic", "heif", "webp"].includes(extension)) {
-    blob = await resizeImageToBlob(blob, Number.POSITIVE_INFINITY, 0.96);
+  if (imageQuality === "original") {
+    const originalAsset = await prepareOriginalImageAsset(photo);
+    if (!originalAsset) return null;
+    blob = originalAsset.blob;
+    extension = originalAsset.extension;
+    // Google Earth support for WebP varies, so preserve full pixel dimensions
+    // but package it as a high-quality JPEG for maximum compatibility.
+    if (extension === "webp") {
+      blob = await resizeImageToBlob(blob, Number.POSITIVE_INFINITY, 0.96);
+      extension = "jpg";
+    }
+  } else if (photo.originalBlob && blob === photo.originalBlob) {
+    // KMZ imports already contain embedded image blobs. Resize them too when
+    // building a compact KMZ so this mode consistently saves storage.
+    blob = await resizeImageToBlob(blob, 1000, 0.82);
     extension = "jpg";
   }
 
   if (!["jpg", "jpeg", "png", "webp"].includes(extension)) {
-    extension = extensionForMime(blob.type);
+    blob = await resizeImageToBlob(blob, 1000, 0.82);
+    extension = "jpg";
   }
 
   return { blob, extension };
@@ -144,8 +172,10 @@ export async function parseKmzBuffer(arrayBuffer) {
 
     const descDoc = parser.parseFromString(descRaw, "text/html");
     const imgEl = descDoc.querySelector("img");
+    const originalLink = descDoc.querySelector('a[data-photoonmaps-original="true"]');
     let previewUrl = "";
     let matchedBlob = null;
+    let originalUrl = null;
 
     if (imgEl) {
       const srcAttr = decodeURIComponent(imgEl.getAttribute("src") || "").replace(/^\.?\//, "");
@@ -154,6 +184,17 @@ export async function parseKmzBuffer(arrayBuffer) {
         matchedBlob = rawImageBlobs[srcAttr];
       } else if (/^https?:\/\//i.test(srcAttr)) {
         previewUrl = srcAttr;
+      }
+    }
+    if (originalLink) {
+      const href = originalLink.getAttribute("href") || "";
+      try {
+        const resolvedUrl = new URL(href, window.location.href);
+        if (resolvedUrl.origin === window.location.origin) {
+          originalUrl = resolvedUrl.href;
+        }
+      } catch {
+        // Ignore invalid original-image links embedded in an external KMZ.
       }
     }
 
@@ -175,6 +216,7 @@ export async function parseKmzBuffer(arrayBuffer) {
       resizedBlob: matchedBlob,
       originalBlob: matchedBlob,
       originalName: imgEl ? (imgEl.getAttribute("src") || "").split(/[\\/]/).pop() : name,
+      originalUrl,
       enabled: true,
       marker: null,
     });
@@ -183,7 +225,7 @@ export async function parseKmzBuffer(arrayBuffer) {
   return { docTitle, photos };
 }
 
-export async function buildKmzBlob(activePhotos, docTitle, connectPath, imageQuality = "compact") {
+export async function buildKmzBlob(activePhotos, docTitle, connectPath, imageQuality = "compact", options = {}) {
   const zip = new JSZip();
   const imgFolder = zip.folder("images");
 
@@ -218,7 +260,11 @@ export async function buildKmzBlob(activePhotos, docTitle, connectPath, imageQua
       imgHtml = `<img src="images/${safeFilename}"${widthAttribute} /><br/>`;
     }
 
-    const descHtml = `${imgHtml}<b>Details:</b> ${escapeHtml(photo.dateStr)}<br/><b>Coordinates:</b> ${photo.lat.toFixed(6)}, ${photo.lon.toFixed(6)}`;
+    const originalUrl = options.originalUrls && options.originalUrls[idx];
+    const originalLinkHtml = originalUrl
+      ? `<br/><a data-photoonmaps-original="true" href="${escapeHtml(originalUrl)}">View full-size original</a>`
+      : "";
+    const descHtml = `${imgHtml}${originalLinkHtml}<b>Details:</b> ${escapeHtml(photo.dateStr)}<br/><b>Coordinates:</b> ${photo.lat.toFixed(6)}, ${photo.lon.toFixed(6)}`;
 
     kml += `    <Placemark>
       <name>${escapeHtml(photo.name)}</name>

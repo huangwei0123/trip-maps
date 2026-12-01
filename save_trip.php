@@ -35,12 +35,21 @@ $imageQuality = (string) ($_POST['image_quality'] ?? 'compact');
 if (!in_array($imageQuality, ['compact', 'original'], true)) {
     json_fail('Unknown image quality.', 400);
 }
+if ($imageQuality === 'original' && !$entitlement['is_pro']) {
+    json_fail(
+        'Original-resolution server hosting requires a Pro plan.',
+        403,
+        ['error_code' => 'PRO_REQUIRED']
+    );
+}
 
 $tripRoot = __DIR__ . '/trip/' . $folderSlug;
 $tripDir = $tripRoot . '/' . $tripSlug;
 $uploads = [];
 $relativeKmzPath = null;
 $savedPhotos = [];
+$savedOriginals = [];
+$originalBytes = 0;
 
 if ($saveMode === 'kmz_only') {
     $file = $_FILES['kmz_file'] ?? null;
@@ -68,6 +77,54 @@ if ($saveMode === 'kmz_only') {
         'relative' => 'trip/' . $folderSlug . '/' . $tripSlug . '/' . $filename,
         'kind' => 'kmz',
     ];
+
+    if ($imageQuality === 'original') {
+        $originalFiles = json_decode((string) ($_POST['original_files'] ?? ''), true);
+        if (!is_array($originalFiles) || !$originalFiles || count($originalFiles) > 1000) {
+            json_fail('Original image list is missing or invalid.');
+        }
+
+        $seenIndices = [];
+        $seenNames = [];
+        foreach ($originalFiles as $originalFile) {
+            if (!is_array($originalFile)
+                || !isset($originalFile['index'], $originalFile['filename'])
+                || !is_int($originalFile['index'])
+                || !is_string($originalFile['filename'])) {
+                json_fail('Original image list is invalid.');
+            }
+
+            $index = $originalFile['index'];
+            $name = basename($originalFile['filename']);
+            if (!is_int($index) || $index < 1 || $index > 1000 || isset($seenIndices[$index])) {
+                json_fail('Original image list is invalid.');
+            }
+            if (!preg_match('/^original_' . $index . '\.(jpe?g|png|webp)$/i', $name)
+                || isset($seenNames[$name])) {
+                json_fail('Original image filename is invalid.');
+            }
+            $seenIndices[$index] = true;
+            $seenNames[$name] = true;
+
+            $original = $tripDir . '/' . $name;
+            if (!is_file($original) || @getimagesize($original) === false) {
+                json_fail('An original image is missing. Please retry saving this trip.');
+            }
+
+            $size = (int) @filesize($original);
+            if ($size <= 0 || $size > $entitlement['image_max_bytes']) {
+                json_fail(
+                    'Each original image is limited to ' . human_bytes($entitlement['image_max_bytes'])
+                    . ' on your current plan.',
+                    413,
+                    ['error_code' => 'FILE_TOO_LARGE']
+                );
+            }
+
+            $savedOriginals[] = 'trip/' . $folderSlug . '/' . $tripSlug . '/' . $name;
+            $originalBytes += $size;
+        }
+    }
 } else {
     $files = $_FILES['photos'] ?? null;
     if (!is_array($files) || !is_array($files['name'] ?? null)) {
@@ -168,8 +225,16 @@ if ($projectedBytes > $entitlement['storage_quota_bytes']) {
     );
 }
 
-$uploadedBytes = 0;
+$uploadedBytes = $originalBytes;
 foreach ($uploads as $upload) {
+    $destinationDirectory = dirname($upload['destination']);
+    if (!is_dir($destinationDirectory)
+        && !@mkdir($destinationDirectory, 0755, true)
+        && !is_dir($destinationDirectory)) {
+        unlock_user_storage($lock);
+        json_fail('Failed to create a trip asset directory.', 500);
+    }
+
     if (!move_uploaded_file($upload['tmp'], $upload['destination'])) {
         unlock_user_storage($lock);
         json_fail('Failed to save an uploaded file. Please try again.', 500);
@@ -186,7 +251,6 @@ foreach ($uploads as $upload) {
 if (!is_file($tripDir . '/index.html')) {
     @file_put_contents($tripDir . '/index.html', '<!doctype html><title>Trip Assets</title>');
 }
-
 $usedBytes = user_storage_bytes($folderSlug);
 unlock_user_storage($lock);
 
@@ -196,7 +260,8 @@ usage_log('link_created', $folderSlug, [
     'quality' => $imageQuality,
     'path'   => $relativeKmzPath !== null ? $relativeKmzPath : "trip/$folderSlug/$tripSlug/",
     'bytes'  => $uploadedBytes,
-    'photos' => count($savedPhotos),
+    'photos' => count($savedPhotos) + count($savedOriginals),
+    'original_photos' => count($savedOriginals),
 ]);
 
 json_out([
@@ -206,6 +271,7 @@ json_out([
     'save_mode' => $saveMode,
     'kmz_path' => $relativeKmzPath,
     'saved_photos' => $savedPhotos,
+    'saved_originals' => $savedOriginals,
     'storage_used_bytes' => $usedBytes,
     'storage_quota_bytes' => $entitlement['storage_quota_bytes'],
 ]);

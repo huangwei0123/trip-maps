@@ -1,4 +1,9 @@
-import { buildKmzBlob, escapeHtml, resizeImageToBlob } from "./kmz.js?v=2";
+import {
+  buildKmzBlob,
+  escapeHtml,
+  prepareOriginalImageAsset,
+  resizeImageToBlob
+} from "./kmz.js?v=3";
 
 /**
  * Account UI: email + password sign-in, registration, password reset by email,
@@ -245,6 +250,7 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
     if (data.csrf) state.csrf = data.csrf;
     state.billing = data.billing;
     renderBilling();
+    updateSaveQualityAccess();
     return data.billing;
   }
 
@@ -277,19 +283,24 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
 
   function updateSaveQualityAccess() {
     const isSignedIn = Boolean(state.user);
+    const canHostOriginals = isSignedIn && Boolean(state.billing && state.billing.is_pro);
     downloadOriginalKmzBtn.style.display = isSignedIn ? "block" : "none";
     loginForOriginalBtn.style.display = isSignedIn ? "none" : "block";
-    originalQualityOption.hidden = !isSignedIn;
-    originalQualityOption.disabled = !isSignedIn;
+    originalQualityOption.hidden = !canHostOriginals;
+    originalQualityOption.disabled = !canHostOriginals;
 
-    if (!isSignedIn && saveImageQualitySelect.value === "original") {
+    if (!canHostOriginals && saveImageQualitySelect.value === "original") {
       saveImageQualitySelect.value = "compact";
     }
 
     if (!isSignedIn) {
       saveQualityHelp.textContent = "Sign in or register to unlock original-resolution mode. Compact images are available to everyone.";
+    } else if (!state.billing) {
+      saveQualityHelp.textContent = "Checking your plan… Original-resolution server hosting requires Pro.";
+    } else if (!canHostOriginals) {
+      saveQualityHelp.textContent = "Original-resolution server hosting is a Pro feature. Compact images are available on every plan; local original-quality downloads remain available.";
     } else if (saveImageQualitySelect.value === "original") {
-      saveQualityHelp.textContent = "Original-resolution files use more storage. Save as KMZ to embed them for hosted map popups and Google Earth; HEIC files are converted to JPEG for compatibility. Uploads remain subject to your plan's limits and the 64 MiB hosted KMZ limit.";
+      saveQualityHelp.textContent = "Original-resolution files use more storage. Save as KMZ to keep compact map thumbnails and stream full-size originals from your server when opened. Uploads remain subject to your Pro quota and the 64 MiB KMZ limit.";
     } else {
       saveQualityHelp.textContent = "Photos are resized before saving to reduce KMZ size and server storage.";
     }
@@ -594,6 +605,66 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
     setTimeout(() => (copySavedUrlBtn.textContent = "Copy Link"), 2000);
   });
 
+  async function uploadOriginalAsset(tripSlug, index, asset) {
+    const formData = new FormData();
+    const filename = `original_${index + 1}.${asset.extension}`;
+    formData.append("action", "upload");
+    formData.append("trip_slug", tripSlug);
+    formData.append("filename", filename);
+    formData.append("original_file", asset.blob, filename);
+
+    const headers = state.csrf ? { "X-CSRF-Token": state.csrf } : {};
+    const response = await fetch("save_original.php", {
+      method: "POST",
+      body: formData,
+      headers,
+      credentials: "same-origin",
+    });
+    const text = await response.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(`Original image upload returned HTTP ${response.status} (non-JSON).`);
+    }
+
+    if (!response.ok || !data.success) {
+      const error = new Error(data.error || "Original image upload failed.");
+      error.code = data.error_code || "";
+      throw error;
+    }
+    return filename;
+  }
+
+  async function completeOriginalImageSave(tripSlug, originalFiles) {
+    const formData = new FormData();
+    formData.append("action", "complete");
+    formData.append("trip_slug", tripSlug);
+    formData.append("original_files", JSON.stringify(originalFiles));
+
+    const headers = state.csrf ? { "X-CSRF-Token": state.csrf } : {};
+    const response = await fetch("save_original.php", {
+      method: "POST",
+      body: formData,
+      headers,
+      credentials: "same-origin",
+    });
+    const text = await response.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(`Original image save returned HTTP ${response.status} (non-JSON).`);
+    }
+
+    if (!response.ok || !data.success) {
+      const error = new Error(data.error || "Could not finish saving original images.");
+      error.code = data.error_code || "";
+      throw error;
+    }
+    return data;
+  }
+
   async function saveToDirectory(saveMode) {
     if (!state.user) {
       closeModal(saveModal);
@@ -602,11 +673,19 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
       return;
     }
 
-    const tripSlug =
-      tripNameInput.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-") || `trip-${Date.now()}`;
+    const requestedTripSlug = tripNameInput.value.trim().toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60);
+    const tripSlug = requestedTripSlug || `trip-${Date.now()}`;
     const imageQuality = saveImageQualitySelect.value;
     const active = getActivePhotos();
     if (!active.length) return;
+    if (imageQuality === "original" && (!state.billing || !state.billing.is_pro)) {
+      openModal(billingModal);
+      showBillingMessage("Original photo hosting requires an active Pro or Lifetime Pro entitlement.", "error");
+      return;
+    }
 
     saveKmzOnlyBtn.disabled = true;
     saveImagesOnlyBtn.disabled = true;
@@ -615,71 +694,97 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
     activeBtn.textContent = "Uploading...";
 
     try {
-      const formData = new FormData();
-      formData.append("trip_slug", tripSlug);
-      formData.append("save_mode", saveMode);
-      formData.append("image_quality", imageQuality);
-
-      if (saveMode === "kmz_only") {
-        const kmzBlob = await buildKmzBlob(active, tripSlug, isConnectPathChecked(), imageQuality);
-        formData.append("kmz_file", kmzBlob, `${tripSlug}.kmz`);
-      } else {
-        let attached = 0;
-        for (let idx = 0; idx < active.length; idx++) {
-          const photo = active[idx];
-          let blob = imageQuality === "original"
-            ? (photo.originalBlob || photo.resizedBlob)
-            : (photo.resizedBlob || photo.originalBlob);
-          if (!blob) continue;
-
-          const originalName = (photo.originalName || photo.name || `photo_${idx + 1}.jpg`)
-            .split(/[\\/]/).pop();
-          let extension = originalName.includes(".")
-            ? originalName.split(".").pop().toLowerCase()
-            : "";
-
-          if (imageQuality === "compact" && photo.resizedBlob && blob === photo.resizedBlob
-              && blob !== photo.originalBlob) {
-            extension = "jpg";
-          } else if (["heic", "heif"].includes(extension)) {
-            // Keep the original pixel dimensions but convert HEIC to JPEG so
-            // browsers and the server can display the full-resolution image.
-            blob = await resizeImageToBlob(blob, Number.POSITIVE_INFINITY, 0.96);
-            extension = "jpg";
-          }
-
-          if (!["jpg", "jpeg", "png", "webp"].includes(extension)) {
-            extension = blob.type === "image/png" ? "png"
-              : blob.type === "image/webp" ? "webp" : "jpg";
-          }
-
-          const stem = originalName.replace(/\.[^.]+$/, "")
-            .replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100) || `photo_${idx + 1}`;
-          formData.append("photos[]", blob, `${stem}.${extension}`);
-          attached++;
-        }
-        if (attached === 0) throw new Error("No image blobs available to upload.");
-      }
-
-      const headers = state.csrf ? { "X-CSRF-Token": state.csrf } : {};
-      const res = await fetch("save_trip.php", {
-        method: "POST",
-        body: formData,
-        headers,
-        credentials: "same-origin",
-      });
-      const rawText = await res.text();
       let data;
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        throw new Error(`Server returned HTTP ${res.status} (non-JSON).`);
-      }
+      if (imageQuality === "original" && saveMode === "images_only") {
+        const uploadedOriginals = [];
+        for (let idx = 0; idx < active.length; idx++) {
+          const asset = await prepareOriginalImageAsset(active[idx]);
+          if (!asset) continue;
+          activeBtn.textContent = `Uploading original ${uploadedOriginals.length + 1} of ${active.length}...`;
+          const filename = await uploadOriginalAsset(tripSlug, idx, asset);
+          uploadedOriginals.push({ index: idx + 1, filename });
+        }
+        if (!uploadedOriginals.length) {
+          throw new Error("No original image files are available to save.");
+        }
+        data = await completeOriginalImageSave(tripSlug, uploadedOriginals);
+      } else {
+        const formData = new FormData();
+        formData.append("trip_slug", tripSlug);
+        formData.append("save_mode", saveMode);
+        formData.append("image_quality", imageQuality);
 
-      if (!res.ok || !data.success) {
-        const err = new Error(data.error || "Upload failed");
-        err.code = data.error_code || "";
-        throw err;
+        if (saveMode === "kmz_only") {
+        const originalUrls = [];
+        const uploadedOriginals = [];
+        if (imageQuality === "original") {
+          for (let idx = 0; idx < active.length; idx++) {
+            const asset = await prepareOriginalImageAsset(active[idx]);
+            if (!asset) continue;
+
+            const filename = `original_${idx + 1}.${asset.extension}`;
+            const relativePath =
+              `trip/${state.user.folderSlug}/${tripSlug}/${filename}`;
+            originalUrls[idx] = new URL(relativePath, window.location.href).href;
+            activeBtn.textContent = `Uploading original ${uploadedOriginals.length + 1}...`;
+            await uploadOriginalAsset(tripSlug, idx, asset);
+            uploadedOriginals.push({ index: idx + 1, filename });
+          }
+          if (!uploadedOriginals.length) {
+            throw new Error("No original image files are available to host for this trip.");
+          }
+          formData.append("original_files", JSON.stringify(uploadedOriginals));
+        }
+
+        // Keep the KMZ small. Original files are stored separately and loaded
+        // from the server only when a viewer opens a photo.
+        const kmzBlob = await buildKmzBlob(
+          active,
+          tripSlug,
+          isConnectPathChecked(),
+          "compact",
+          { originalUrls }
+        );
+        formData.append("kmz_file", kmzBlob, `${tripSlug}.kmz`);
+        } else {
+          let attached = 0;
+          for (let idx = 0; idx < active.length; idx++) {
+            const photo = active[idx];
+            let blob = photo.resizedBlob || photo.originalBlob;
+            if (!blob) continue;
+            if (photo.originalBlob && blob === photo.originalBlob) {
+              blob = await resizeImageToBlob(blob, 1000, 0.82);
+            }
+
+            const originalName = (photo.originalName || photo.name || `photo_${idx + 1}.jpg`)
+              .split(/[\\/]/).pop();
+            const stem = originalName.replace(/\.[^.]+$/, "")
+              .replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100) || `photo_${idx + 1}`;
+            formData.append("photos[]", blob, `${stem}.jpg`);
+            attached++;
+          }
+          if (attached === 0) throw new Error("No image blobs available to upload.");
+        }
+
+        const headers = state.csrf ? { "X-CSRF-Token": state.csrf } : {};
+        const res = await fetch("save_trip.php", {
+          method: "POST",
+          body: formData,
+          headers,
+          credentials: "same-origin",
+        });
+        const rawText = await res.text();
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(`Server returned HTTP ${res.status} (non-JSON).`);
+        }
+
+        if (!res.ok || !data.success) {
+          const err = new Error(data.error || "Upload failed");
+          err.code = data.error_code || "";
+          throw err;
+        }
       }
       if (state.billing) {
         state.billing.storage_used_bytes = data.storage_used_bytes;
@@ -704,7 +809,7 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
         downloadHostedKmzLink.style.display = "none";
       }
     } catch (err) {
-      if (err.code === "QUOTA_EXCEEDED" || err.code === "FILE_TOO_LARGE") {
+      if (err.code === "QUOTA_EXCEEDED" || err.code === "FILE_TOO_LARGE" || err.code === "PRO_REQUIRED") {
         openModal(billingModal);
         try {
           await refreshBillingStatus();
@@ -717,7 +822,7 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
         state.user.verified = false;
         updateUI();
       }
-      if (err.code !== "QUOTA_EXCEEDED" && err.code !== "FILE_TOO_LARGE") {
+      if (err.code !== "QUOTA_EXCEEDED" && err.code !== "FILE_TOO_LARGE" && err.code !== "PRO_REQUIRED") {
         alert(`Save failed: ${err.message}`);
       }
     } finally {
