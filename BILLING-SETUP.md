@@ -15,6 +15,12 @@ Defaults are configurable in `config.php` under `plans`:
 | Pro subscription | 20 GiB | 64 MiB | 64 MiB |
 | Lifetime Pro | 20 GiB | 64 MiB | 64 MiB |
 
+The repository `.user.ini` raises PHP's transport limits to 4 GiB per uploaded
+file and 4300 MiB per request. These are PHP/web-server ceilings, not plan
+entitlements: the Pro application limit above remains 64 MiB per image and the
+account storage quota remains 20 GiB. If HostGator overrides `.user.ini`, set
+the same values in cPanel's MultiPHP INI Editor.
+
 Lifetime Pro is granted only after Stripe confirms the one-time payment in a
 signed webhook. A full refund of the lifetime payment removes that entitlement.
 Subscription access is active while Stripe reports `active` or `trialing`; a
