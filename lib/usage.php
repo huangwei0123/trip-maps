@@ -73,6 +73,94 @@ function usage_log(string $event, $username = null, array $meta = []): bool
 }
 
 /**
+ * Count one anonymous-or-authenticated browser session per UTC day.
+ *
+ * Only daily aggregate totals are stored: no IP address, user-agent,
+ * username, or persistent visitor identifier is recorded.
+ */
+function usage_record_visit(): bool
+{
+    $today = gmdate('Y-m-d');
+    if (($_SESSION['pom_visit_counted_on'] ?? '') === $today) {
+        return false;
+    }
+
+    $file = usage_stats_dir() . '/visits.json';
+    $handle = @fopen($file, 'c+');
+    if (!$handle) {
+        return false;
+    }
+
+    if (!@flock($handle, LOCK_EX)) {
+        fclose($handle);
+        return false;
+    }
+
+    rewind($handle);
+    $counts = json_decode((string) stream_get_contents($handle), true);
+    if (!is_array($counts)) {
+        $counts = [];
+    }
+    $counts[$today] = max(0, (int) ($counts[$today] ?? 0)) + 1;
+    $encoded = json_encode($counts, JSON_UNESCAPED_SLASHES);
+
+    $saved = $encoded !== false
+        && ftruncate($handle, 0)
+        && rewind($handle)
+        && fwrite($handle, $encoded) !== false
+        && fflush($handle);
+
+    flock($handle, LOCK_UN);
+    fclose($handle);
+
+    if ($saved) {
+        $_SESSION['pom_visit_counted_on'] = $today;
+    }
+    return $saved;
+}
+
+/**
+ * Aggregated traffic figures for the admin dashboard.
+ */
+function usage_visit_summary(): array
+{
+    $file = usage_stats_dir() . '/visits.json';
+    $counts = is_file($file)
+        ? json_decode((string) @file_get_contents($file), true)
+        : [];
+    if (!is_array($counts)) {
+        $counts = [];
+    }
+
+    $today = gmdate('Y-m-d');
+    $startDate = gmdate('Y-m-d', strtotime($today . ' UTC') - (29 * 86400));
+    $todayCount = 0;
+    $last30Days = 0;
+    $allTime = 0;
+
+    foreach ($counts as $date => $count) {
+        if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            continue;
+        }
+        $count = max(0, (int) $count);
+        $allTime += $count;
+        if ($date === $today) {
+            $todayCount = $count;
+        }
+        if ($date >= $startDate && $date <= $today) {
+            $last30Days += $count;
+        }
+    }
+
+    return [
+        'today_utc' => $today,
+        'today_sessions' => $todayCount,
+        'last_30_days' => $last30Days,
+        'all_time_sessions' => $allTime,
+    ];
+}
+
+/**
  * Keep events.jsonl bounded so the log cannot grow without limit.
  */
 function usage_rotate_if_needed(string $file, int $maxBytes = 2097152, int $keepLines = 5000)
@@ -226,22 +314,44 @@ function usage_human_bytes($bytes): string
 }
 
 /**
- * Admins are configured either with the PHOTOONMAPS_ADMINS environment
- * variable (comma separated) or stats/admins.json (["alice", "bob"]).
+ * Admins are configured by account email or folder slug, either with the
+ * PHOTOONMAPS_ADMINS environment variable or stats/admins.json.
  */
-function usage_is_admin(string $username): bool
+function usage_is_admin(string $folderSlug, string $email = ''): bool
 {
-    $username = usage_normalize_user($username);
-    if ($username === '') {
+    $folderSlug = usage_normalize_user($folderSlug);
+    $email = strtolower(trim($email));
+    if ($folderSlug === '' && $email === '') {
         return false;
     }
 
-    $admins = [];
+    $adminSlugs = [];
+    $adminEmails = [];
+
+    $addAdmin = function ($value) use (&$adminSlugs, &$adminEmails): void {
+        if (!is_string($value)) {
+            return;
+        }
+
+        $value = trim($value);
+        if ($value === '') {
+            return;
+        }
+
+        if (filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            $adminEmails[] = strtolower($value);
+        } else {
+            $slug = usage_normalize_user($value);
+            if ($slug !== '') {
+                $adminSlugs[] = $slug;
+            }
+        }
+    };
 
     $env = getenv('PHOTOONMAPS_ADMINS');
     if (is_string($env) && trim($env) !== '') {
         foreach (explode(',', $env) as $entry) {
-            $admins[] = usage_normalize_user($entry);
+            $addAdmin($entry);
         }
     }
 
@@ -253,14 +363,13 @@ function usage_is_admin(string $username): bool
                 $data = $data['admins'];
             }
             foreach ($data as $entry) {
-                if (is_string($entry)) {
-                    $admins[] = usage_normalize_user($entry);
-                }
+                $addAdmin($entry);
             }
         }
     }
 
-    return in_array($username, array_filter($admins), true);
+    return ($folderSlug !== '' && in_array($folderSlug, $adminSlugs, true))
+        || ($email !== '' && in_array($email, $adminEmails, true));
 }
 
 /**

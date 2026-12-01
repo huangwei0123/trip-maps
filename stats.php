@@ -16,13 +16,14 @@ boot_session();
 $action = (string) ($_GET['action'] ?? 'summary');
 
 if ($action === 'summary') {
+    usage_record_visit();
     $user = current_user();
     if (!$user) {
         json_fail('Please log in to view usage statistics.', 401);
     }
 
     $viewer  = (string) $user['folder_slug'];
-    $isAdmin = usage_is_admin($viewer);
+    $isAdmin = usage_is_admin($viewer, (string) $user['email']);
 
     $accounts = [];
     if ($isAdmin) {
@@ -43,6 +44,9 @@ if ($action === 'summary') {
     }
 
     $summary = usage_summary($viewer, $isAdmin, $accounts);
+    if ($isAdmin) {
+        $summary['site_visits'] = usage_visit_summary();
+    }
 
     json_out(['success' => true, 'is_admin' => $isAdmin] + $summary);
 }

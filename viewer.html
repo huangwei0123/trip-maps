@@ -265,7 +265,7 @@
       }
     }
 
-    if (window.location.hash.length > 1) {
+  if (window.location.hash.length > 1) {
       try {
         const initial = JSON.parse(decodeURIComponent(window.location.hash.slice(1)));
         applyPayload(initial);
@@ -277,7 +277,8 @@
     channel.onmessage = (event) => {
       if (event.data && event.data.type === "sync_map_pin") return;
       applyPayload(event.data);
-    };
+  };
   </script>
+  <script type="module" src="js/visit.js?v=1"></script>
 </body>
 </html>

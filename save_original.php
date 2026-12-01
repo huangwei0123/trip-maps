@@ -1,0 +1,183 @@
+<?php
+/**
+ * Upload original photos individually for Pro accounts. Keeping each request
+ * to one image avoids PHP's aggregate post_max_size limit on large trips.
+ */
+
+require_once __DIR__ . '/lib/bootstrap.php';
+require_once __DIR__ . '/lib/auth.php';
+require_once __DIR__ . '/lib/billing.php';
+require_once __DIR__ . '/lib/usage.php';
+
+boot_session();
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    json_fail('Method not allowed.', 405);
+}
+
+$user = require_verified();
+require_csrf();
+
+$folderSlug = (string) $user['folder_slug'];
+if (!preg_match('/^[a-z0-9_-]{1,64}$/', $folderSlug)) {
+    json_fail('Invalid user directory identifier.', 400);
+}
+
+$entitlement = billing_entitlement($user);
+if (!$entitlement['is_pro']) {
+    json_fail(
+        'Original-resolution server hosting requires a Pro plan.',
+        403,
+        ['error_code' => 'PRO_REQUIRED']
+    );
+}
+
+$tripSlug = preg_replace('/[^a-z0-9_-]/', '-', strtolower(trim((string) ($_POST['trip_slug'] ?? ''))));
+$tripSlug = trim((string) $tripSlug, '-');
+$tripSlug = substr($tripSlug !== '' ? $tripSlug : 'trip-' . time(), 0, 60);
+$tripDir = __DIR__ . '/trip/' . $folderSlug . '/' . $tripSlug;
+$action = (string) ($_POST['action'] ?? 'upload');
+
+function originalFilesFromPost(): array
+{
+    $files = json_decode((string) ($_POST['original_files'] ?? ''), true);
+    if (!is_array($files) || !$files || count($files) > 1000) {
+        json_fail('Original image list is missing or invalid.');
+    }
+
+    $validated = [];
+    $indices = [];
+    foreach ($files as $file) {
+        if (!is_array($file)
+            || !isset($file['index'], $file['filename'])
+            || !is_int($file['index'])
+            || !is_string($file['filename'])) {
+            json_fail('Original image list is invalid.');
+        }
+        $index = $file['index'];
+        $filename = basename($file['filename']);
+        if ($index < 1 || $index > 1000
+            || isset($indices[$index])
+            || !preg_match('/^original_' . $index . '\.(jpe?g|png|webp)$/i', $filename)) {
+            json_fail('Original image list is invalid.');
+        }
+        $indices[$index] = true;
+        $validated[] = ['index' => $index, 'filename' => $filename];
+    }
+
+    return $validated;
+}
+
+function originalImagePath(string $tripDir, string $filename): string
+{
+    $path = $tripDir . '/' . $filename;
+    if (!is_file($path) || @getimagesize($path) === false) {
+        json_fail('An original image is missing. Please retry saving this trip.');
+    }
+    return $path;
+}
+
+if ($action === 'upload') {
+    $file = $_FILES['original_file'] ?? null;
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        json_fail('Missing or invalid original image upload.');
+    }
+
+    $size = (int) ($file['size'] ?? 0);
+    if ($size <= 0 || $size > $entitlement['image_max_bytes']) {
+        json_fail(
+            'Each original image is limited to ' . human_bytes($entitlement['image_max_bytes'])
+            . ' on your current plan.',
+            413,
+            ['error_code' => 'FILE_TOO_LARGE']
+        );
+    }
+
+    $tmp = (string) ($file['tmp_name'] ?? '');
+    if (!is_uploaded_file($tmp) || @getimagesize($tmp) === false) {
+        json_fail('The original image is not a valid, supported image file.');
+    }
+
+    $filename = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename((string) ($_POST['filename'] ?? '')));
+    if (!preg_match('/^original_[1-9][0-9]*\.(jpe?g|png|webp)$/i', $filename)) {
+        json_fail('Invalid original image filename.');
+    }
+
+    try {
+        $lock = lock_user_storage($folderSlug);
+    } catch (Throwable $e) {
+        audit('Could not lock storage for user ' . (int) $user['id'] . ': ' . $e->getMessage());
+        json_fail('Could not prepare your storage. Please try again.', 500);
+    }
+
+    if (!is_dir($tripDir) && !@mkdir($tripDir, 0755, true) && !is_dir($tripDir)) {
+        unlock_user_storage($lock);
+        json_fail('Failed to create trip directory.', 500);
+    }
+    if (!is_file($tripDir . '/index.html')) {
+        @file_put_contents($tripDir . '/index.html', '<!doctype html><title>Trip Assets</title>');
+    }
+
+    $destination = $tripDir . '/' . $filename;
+    $usedBytes = user_storage_bytes($folderSlug);
+    $projectedBytes = $usedBytes - (is_file($destination) ? (int) @filesize($destination) : 0) + $size;
+    if ($projectedBytes > $entitlement['storage_quota_bytes']) {
+        unlock_user_storage($lock);
+        json_fail(
+            'This upload would exceed your ' . human_bytes($entitlement['storage_quota_bytes'])
+            . ' storage limit. Upgrade your plan or delete saved trips to make room.',
+            409,
+            [
+                'error_code' => 'QUOTA_EXCEEDED',
+                'storage_used_bytes' => $usedBytes,
+                'storage_quota_bytes' => $entitlement['storage_quota_bytes'],
+            ]
+        );
+    }
+
+    if (!move_uploaded_file($tmp, $destination)) {
+        unlock_user_storage($lock);
+        json_fail('Failed to save the original image. Please try again.', 500);
+    }
+
+    $usedBytes = user_storage_bytes($folderSlug);
+    unlock_user_storage($lock);
+    json_out([
+        'success' => true,
+        'saved_path' => "trip/$folderSlug/$tripSlug/$filename",
+        'storage_used_bytes' => $usedBytes,
+        'storage_quota_bytes' => $entitlement['storage_quota_bytes'],
+    ]);
+}
+
+if ($action === 'complete') {
+    $files = originalFilesFromPost();
+    $savedOriginals = [];
+    $bytes = 0;
+    foreach ($files as $file) {
+        $path = originalImagePath($tripDir, $file['filename']);
+        $savedOriginals[] = 'trip/' . $folderSlug . '/' . $tripSlug . '/' . basename($path);
+        $bytes += (int) @filesize($path);
+    }
+
+    usage_log('link_created', $folderSlug, [
+        'trip' => $tripSlug,
+        'mode' => 'images_only',
+        'quality' => 'original',
+        'path' => "trip/$folderSlug/$tripSlug/",
+        'bytes' => $bytes,
+        'photos' => count($savedOriginals),
+        'original_photos' => count($savedOriginals),
+    ]);
+
+    json_out([
+        'success' => true,
+        'email' => $user['email'],
+        'folder_slug' => $folderSlug,
+        'saved_photos' => $savedOriginals,
+        'storage_used_bytes' => user_storage_bytes($folderSlug),
+        'storage_quota_bytes' => $entitlement['storage_quota_bytes'],
+    ]);
+}
+
+json_fail('Invalid action.', 400);

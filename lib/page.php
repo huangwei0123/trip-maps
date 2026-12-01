@@ -61,7 +61,7 @@ HTML;
 
 function page_end(): void
 {
-    echo "  </div>\n</body>\n</html>\n";
+    echo "  </div>\n  <script type=\"module\" src=\"/js/visit.js?v=1\"></script>\n</body>\n</html>\n";
 }
 
 function page_message(string $type, string $message): void
