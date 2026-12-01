@@ -200,8 +200,11 @@ export async function parseKmzBuffer(arrayBuffer) {
 
     let plainDesc = descDoc.body.textContent.replace(/\s+/g, " ").trim();
     plainDesc = plainDesc
-      .replace(/^(Details:\s*)+/i, "")
-      .replace(/Coordinates:\s*[-0-9.,\s]+$/i, "")
+      .replace(
+        /\s*Coordinates:\s*[-+]?\d+(?:\.\d+)?\s*,\s*[-+]?\d+(?:\.\d+)?(?:\s*,\s*[-+]?\d+(?:\.\d+)?)?\s*$/i,
+        ""
+      )
+      .replace(/^(?:(?:Details|Date Taken):\s*)+/i, "")
       .trim();
 
     photos.push({

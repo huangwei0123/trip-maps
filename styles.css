@@ -498,6 +498,30 @@ button.save-btn:hover:not(:disabled) {
   color: var(--muted);
 }
 
+.privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -5px 5px 0;
+  padding: 7px 9px;
+  color: #35545b;
+  background: #eef8f7;
+  border: 1px solid #d6eeeb;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.privacy-note svg {
+  flex: 0 0 17px;
+  margin-top: 1px;
+  color: #16877d;
+}
+
+.privacy-note strong {
+  color: #12645d;
+}
+
 .url-loader {
   display: flex;
   gap: 6px;

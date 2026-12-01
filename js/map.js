@@ -177,7 +177,8 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
             : ""
         }
         <strong>${escapeHtml(photo.name)}</strong>
-        <small>${escapeHtml(photo.dateStr)}</small>
+        <small class="popup-date">${escapeHtml(photo.dateStr || "Date not available")}</small>
+        <small class="popup-coordinates">Coordinates: ${photo.lat.toFixed(6)}, ${photo.lon.toFixed(6)}</small>
       `;
 
       const popupImg = popupEl.querySelector("img");
