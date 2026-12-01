@@ -625,6 +625,11 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
     try {
       data = JSON.parse(text);
     } catch {
+      if (response.status === 403) {
+        throw new Error(
+          "The host blocked this original-image upload (HTTP 403). Ask HostGator/Cloudflare to inspect the WAF or ModSecurity rule for POST /save_original.php; the app already checks Pro access, per-image size, and storage quota."
+        );
+      }
       throw new Error(`Original image upload returned HTTP ${response.status} (non-JSON).`);
     }
 
