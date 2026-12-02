@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find GPS Coordinates in Photos and Map Them | PhotoOnMaps</title>
+  <meta name="description" content="Check whether photos contain GPS EXIF coordinates and see geotagged images on a map. PhotoOnMaps reads selected files in your browser and displays their locations.">
+  <link rel="canonical" href="https://www.photoonmaps.com/extract-gps-from-photos-map/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Find GPS Coordinates in Photos and Map Them">
+  <meta property="og:description" content="View photo GPS metadata as map pins with PhotoOnMaps.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/guides.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How can I tell whether a photo contains GPS coordinates?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Select the photo in PhotoOnMaps. If GPS latitude and longitude are present in its metadata, the photo appears as a pin and the coordinates are shown in the photo list. Otherwise it is listed as having no GPS metadata."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why are GPS coordinates missing from my photo?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Location tagging may have been off when the photo was taken, or an app or export may have stripped EXIF metadata. Turning on location later does not add coordinates to an existing photo."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are photo GPS coordinates processed locally?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PhotoOnMaps reads selected photo metadata in your browser. The photo files are uploaded to PhotoOnMaps only if you choose Save to Site. Displaying locations uses third-party map and terrain tile providers."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="guide-page">
+  <header class="guide-header">
+    <a class="guide-brand" href="/" aria-label="PhotoOnMaps home">
+      <img src="/icon.svg" alt="">
+      <span>PhotoOnMaps</span>
+    </a>
+    <nav class="guide-nav" aria-label="Guide navigation">
+      <a href="/iphone-photos-on-google-earth/">iPhone photos</a>
+      <a href="/convert-photos-to-kmz/">Photos to KMZ</a>
+      <a href="/map-hiking-photos-3d/">Hiking maps</a>
+      <a class="guide-nav-cta" href="/?mode=3d-trail">Try the photo map</a>
+    </nav>
+  </header>
+
+  <main class="guide-wrap">
+    <section class="guide-hero">
+      <p class="guide-kicker">EXIF metadata · GPS coordinates · Photo map</p>
+      <h1>Find GPS coordinates in photos and map them</h1>
+      <p class="guide-lede">
+        Check whether your images contain GPS latitude and longitude, see
+        geotagged photos as pins, and explore their locations on satellite or
+        terrain map layers.
+      </p>
+      <div class="guide-actions">
+        <a class="guide-button" href="/?mode=3d-trail">Open the photo map <span aria-hidden="true">→</span></a>
+        <a class="guide-button secondary" href="/?kmz=examples/sanitas-20261121.kmz&amp;mode=3d-trail">View a sample</a>
+      </div>
+    </section>
+
+    <figure class="guide-preview">
+      <img src="/guides-assets/map-preview.svg" width="1200" height="560" alt="Illustration showing GPS-tagged photos as map pins with coordinates and a route">
+      <figcaption>Photo locations are read from available GPS metadata and shown as pins on the map.</figcaption>
+    </figure>
+
+    <div class="guide-content">
+      <article class="guide-article">
+        <h2>What GPS metadata is in a photo?</h2>
+        <p>
+          Many phones and cameras can store location in an image’s EXIF
+          metadata. GPS latitude and longitude describe where the camera
+          recorded the photo. The tag is optional: camera settings, missing
+          location permission, editing apps, messaging services, or social
+          media exports can leave it out or remove it.
+        </p>
+
+        <h2>Check and map photo coordinates</h2>
+        <ol class="guide-steps">
+          <li><strong>Select the image files.</strong> Add the originals to PhotoOnMaps. Its browser-based EXIF reader checks for GPS coordinates and capture dates.</li>
+          <li><strong>Review the results.</strong> Geotagged images appear as map pins with coordinates in the photo list. Images without location tags are identified separately.</li>
+          <li><strong>Explore or export.</strong> Select a pin to see its photo, change the basemap, or download a KMZ to use in Google Earth.</li>
+        </ol>
+
+        <h2>If no location is found</h2>
+        <p>
+          Check the original camera file rather than a screenshot or a copy
+          downloaded from a service that removes location metadata. On a
+          phone, confirm that camera location tagging was enabled when the
+          picture was taken. You can remove photos without GPS from the list;
+          PhotoOnMaps cannot infer an exact camera location from an image
+          that has no GPS tag.
+        </p>
+
+        <div class="guide-note">
+          <strong>Data handling:</strong> Metadata is read in your browser.
+          Photo files are uploaded only when you choose <b>Save to Site</b>.
+          Map and terrain tiles are requested from third-party providers, so
+          map requests can reveal the area being viewed to those providers.
+        </div>
+
+        <h2>Frequently asked questions</h2>
+        <section class="guide-faq" aria-label="Frequently asked questions">
+          <details>
+            <summary>How can I tell whether a photo contains GPS coordinates?</summary>
+            <p>Select it in PhotoOnMaps. If GPS latitude and longitude are present, it appears as a pin and coordinates are shown in the photo list. Otherwise it is marked as having no GPS metadata.</p>
+          </details>
+          <details>
+            <summary>Why are GPS coordinates missing from my photo?</summary>
+            <p>Location tagging may have been off when the photo was taken, or an app or export may have stripped EXIF metadata. Turning on location later does not add coordinates to an existing photo.</p>
+          </details>
+          <details>
+            <summary>Are photo GPS coordinates processed locally?</summary>
+            <p>PhotoOnMaps reads selected photo metadata in your browser. Photo files upload only if you choose Save to Site. Displaying locations uses third-party map and terrain tile providers.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-aside">
+        <h2>See GPS pins in action</h2>
+        <p>Explore a sample map with geotagged trip photos, coordinates, and a connected route.</p>
+        <a href="/?kmz=examples/sanitas-20261121.kmz&amp;mode=3d-trail">Open the Sanitas sample →</a>
+      </aside>
+    </div>
+
+    <section class="guide-related">
+      <h2>Related guides</h2>
+      <div class="guide-links">
+        <a href="/iphone-photos-on-google-earth/">iPhone photos on Google Earth</a>
+        <a href="/convert-photos-to-kmz/">Convert photos to KMZ</a>
+        <a href="/map-hiking-photos-3d/">Make a 3D hiking photo map</a>
+      </div>
+    </section>
+
+    <footer class="guide-footer">
+      <a href="/">PhotoOnMaps</a> · Read GPS metadata in your browser and view photo locations on a map.
+    </footer>
+  </main>
+</body>
+</html>

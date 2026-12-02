@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to View iPhone Photos on Google Earth | PhotoOnMaps</title>
+  <meta name="description" content="See geotagged iPhone photos on a 3D map and export them to Google Earth. Check location metadata, preview a photo route, and download a KMZ with PhotoOnMaps.">
+  <link rel="canonical" href="https://www.photoonmaps.com/iphone-photos-on-google-earth/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How to View iPhone Photos on Google Earth">
+  <meta property="og:description" content="Map GPS-tagged iPhone photos in 3D and take the route to Google Earth.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/guides.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How do I make sure an iPhone photo has a location?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "On iPhone, check Settings → Privacy & Security → Location Services → Camera and allow location access when using the Camera. The setting does not add GPS to photos taken earlier."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does an iPhone photo show no location on the map?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The photo may not contain GPS EXIF metadata. Location Services may have been off when it was taken, or an export, screenshot, editor, or social network may have removed the metadata."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my photos uploaded when I preview them in PhotoOnMaps?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PhotoOnMaps reads selected files in your browser. The photo files are sent to PhotoOnMaps only if you choose Save to Site. Map tiles come from third-party providers."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="guide-page">
+  <header class="guide-header">
+    <a class="guide-brand" href="/" aria-label="PhotoOnMaps home">
+      <img src="/icon.svg" alt="">
+      <span>PhotoOnMaps</span>
+    </a>
+    <nav class="guide-nav" aria-label="Guide navigation">
+      <a href="/convert-photos-to-kmz/">Photos to KMZ</a>
+      <a href="/map-hiking-photos-3d/">Hiking maps</a>
+      <a href="/extract-gps-from-photos-map/">Find photo GPS</a>
+      <a class="guide-nav-cta" href="/?mode=3d-trail">Try the demo</a>
+    </nav>
+  </header>
+
+  <main class="guide-wrap">
+    <section class="guide-hero">
+      <p class="guide-kicker">iPhone photos · GPS · Google Earth</p>
+      <h1>How to view iPhone photos on Google Earth</h1>
+      <p class="guide-lede">
+        If your iPhone photos include GPS location data, PhotoOnMaps can place them
+        on a 3D map, connect the locations into a photo route, and export a KMZ
+        you can open in Google Earth.
+      </p>
+      <div class="guide-actions">
+        <a class="guide-button" href="/?mode=3d-trail">Try the live demo <span aria-hidden="true">→</span></a>
+        <a class="guide-button secondary" href="/?kmz=examples/sanitas-20261121.kmz&amp;mode=3d-trail">View the Sanitas sample</a>
+      </div>
+    </section>
+
+    <figure class="guide-preview">
+      <img src="/guides-assets/map-preview.svg" width="1200" height="560" alt="Illustration of GPS photo locations connected into a hiking route, with a photo and coordinates in a map popup">
+      <figcaption>Illustration of the photo pins, connected route, and location details shown in the interactive demo.</figcaption>
+    </figure>
+
+    <div class="guide-content">
+      <article class="guide-article">
+        <h2>First, check that location was saved with the photos</h2>
+        <p>
+          iPhone embeds GPS coordinates in a photo’s EXIF metadata only when the
+          camera has permission to use location. On current iOS versions, check
+          <strong>Settings → Privacy &amp; Security → Location Services → Camera</strong>.
+          Allow access while using the Camera; enable Precise Location if you want
+          the phone’s more precise location recorded.
+        </p>
+        <p>
+          This setting applies to new photos. It cannot add GPS coordinates to
+          older photos after they have been taken. Some screenshots, edited copies,
+          exports, and social-media downloads may also have location metadata
+          removed. If an iPhone HEIC file is not recognized in a particular
+          browser, export a JPEG while retaining location information.
+        </p>
+
+        <h2>Map iPhone photos in three steps</h2>
+        <ol class="guide-steps">
+          <li><strong>Select the photos.</strong> Open PhotoOnMaps and choose or drop the original GPS-tagged photos. EXIF location is read in your browser.</li>
+          <li><strong>Review the map.</strong> Photos with GPS appear as pins. The 3D terrain and Connect path controls let you inspect the locations and connect them in capture-time order.</li>
+          <li><strong>Export for Google Earth.</strong> Choose <strong>Compact KMZ</strong> in the Download menu. Open the downloaded KMZ in Google Earth Pro, or import it into a Google Earth project.</li>
+        </ol>
+
+        <div class="guide-note">
+          <strong>Privacy note:</strong> PhotoOnMaps processes selected photos in
+          your browser. Photo files are uploaded to the site only when you choose
+          <b>Save to Site</b>. Map imagery and terrain tiles are provided by
+          third-party services.
+        </div>
+
+        <h2>Frequently asked questions</h2>
+        <section class="guide-faq" aria-label="Frequently asked questions">
+          <details>
+            <summary>How do I make sure an iPhone photo has a location?</summary>
+            <p>Check Settings → Privacy &amp; Security → Location Services → Camera and allow location access when using the Camera. This does not add GPS to photos taken earlier.</p>
+          </details>
+          <details>
+            <summary>Why does an iPhone photo show no location on the map?</summary>
+            <p>The photo may not contain GPS EXIF metadata. Location Services may have been off when it was taken, or an export, screenshot, editor, or social network may have removed the metadata.</p>
+          </details>
+          <details>
+            <summary>Are my photos uploaded when I preview them?</summary>
+            <p>No. Selected files are read in your browser. They are sent to PhotoOnMaps only if you choose Save to Site. Map tiles are still requested from third-party map providers.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-aside">
+        <h2>Try it with a sample</h2>
+        <p>Open a real hiking map with geotagged photos and a connected route, then try your own images.</p>
+        <a href="/?kmz=examples/sanitas-20261121.kmz&amp;mode=3d-trail">Open the Mount Sanitas demo →</a>
+      </aside>
+    </div>
+
+    <section class="guide-related">
+      <h2>Related guides</h2>
+      <div class="guide-links">
+        <a href="/convert-photos-to-kmz/">Convert photos to KMZ</a>
+        <a href="/map-hiking-photos-3d/">Make a 3D hiking photo map</a>
+        <a href="/extract-gps-from-photos-map/">Find GPS coordinates in photos</a>
+      </div>
+    </section>
+
+    <footer class="guide-footer">
+      <a href="/">PhotoOnMaps</a> · Map geotagged photos in 3D and export shareable Google Earth KMZ files.
+    </footer>
+  </main>
+</body>
+</html>

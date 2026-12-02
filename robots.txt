@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /stats.php
+Disallow: /reset.php
+Disallow: /verify.php
+
+Sitemap: https://www.photoonmaps.com/sitemap.xml
