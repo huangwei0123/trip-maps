@@ -605,12 +605,57 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
     setTimeout(() => (copySavedUrlBtn.textContent = "Copy Link"), 2000);
   });
 
+  async function sha256Hex(blob) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error("Secure image verification is unavailable in this browser. Use HTTPS and try again.");
+    }
+    const digest = await window.crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function checkOriginalAsset(tripSlug, filename, sha256) {
+    const params = new URLSearchParams({
+      action: "check",
+      trip_slug: tripSlug,
+      filename,
+      sha256,
+    });
+    const response = await fetch(`save_original.php?${params.toString()}`, {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const text = await response.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(`Could not check the saved original (HTTP ${response.status}).`);
+    }
+    if (!response.ok || !data.success) {
+      const error = new Error(data.error || "Could not check the saved original.");
+      error.code = data.error_code || "";
+      throw error;
+    }
+    return data.exists ? data.filename : null;
+  }
+
   async function uploadOriginalAsset(tripSlug, index, asset) {
+    const sha256 = await sha256Hex(asset.blob);
+    const legacyFilename = `original_${index + 1}.${asset.extension}`;
+    const existingLegacy = await checkOriginalAsset(tripSlug, legacyFilename, sha256);
+    if (existingLegacy) return existingLegacy;
+
+    // Content-addressed names let retries skip prior uploads without replacing
+    // a different original that happens to use the same photo index.
+    const filename = `original_${index + 1}_${sha256}.${asset.extension}`;
+    const existingHashed = await checkOriginalAsset(tripSlug, filename, sha256);
+    if (existingHashed) return existingHashed;
+
     const formData = new FormData();
-    const filename = `original_${index + 1}.${asset.extension}`;
     formData.append("action", "upload");
     formData.append("trip_slug", tripSlug);
     formData.append("filename", filename);
+    formData.append("sha256", sha256);
     formData.append("original_file", asset.blob, filename);
 
     const headers = state.csrf ? { "X-CSRF-Token": state.csrf } : {};
@@ -638,7 +683,7 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
       error.code = data.error_code || "";
       throw error;
     }
-    return filename;
+    return data.filename || filename;
   }
 
   async function completeOriginalImageSave(tripSlug, originalFiles) {
@@ -727,12 +772,11 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
             const asset = await prepareOriginalImageAsset(active[idx]);
             if (!asset) continue;
 
-            const filename = `original_${idx + 1}.${asset.extension}`;
+            activeBtn.textContent = `Checking original ${uploadedOriginals.length + 1}...`;
+            const filename = await uploadOriginalAsset(tripSlug, idx, asset);
             const relativePath =
               `trip/${state.user.folderSlug}/${tripSlug}/${filename}`;
             originalUrls[idx] = new URL(relativePath, window.location.href).href;
-            activeBtn.textContent = `Uploading original ${uploadedOriginals.length + 1}...`;
-            await uploadOriginalAsset(tripSlug, idx, asset);
             uploadedOriginals.push({ index: idx + 1, filename });
           }
           if (!uploadedOriginals.length) {
