@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">Illustration of geotagged photos connected on a 3D terrain map</title>
+  <desc id="desc">A mountain map with a connected hiking route, photo pins, and a photo detail card.</desc>
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dcebe1"/>
+      <stop offset=".48" stop-color="#a8c4ac"/>
+      <stop offset="1" stop-color="#e7dfc8"/>
+    </linearGradient>
+    <linearGradient id="cardPhoto" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9c8d6"/>
+      <stop offset=".5" stop-color="#718c6d"/>
+      <stop offset="1" stop-color="#314c3b"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="13" flood-color="#122235" flood-opacity=".22"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="560" rx="22" fill="url(#ground)"/>
+  <path d="M0 65 155 18l115 55 146-60 163 86 136-79 159 56 154-61 172 76v105l-163-33-145 67-154-55-151 99-139-69-160 79-188-63L0 335Z" fill="#78977f" opacity=".55"/>
+  <path d="M0 205 138 139l135 47 110-88 168 86 141-85 133 81 138-66 128 49 109-33v180l-157-17-124 70-160-76-139 78-148-69-176 73L0 355Z" fill="#55775f" opacity=".48"/>
+  <path d="M0 392 132 330l142 43 122-71 141 88 146-83 124 72 171-82 153 89 169-45v219H0Z" fill="#bdcbaa" opacity=".75"/>
+  <g fill="none" stroke="#f6f4e9" stroke-width="2" opacity=".7">
+    <path d="M-20 130c120-68 216-62 310-4s178 61 277-9 186-63 278-7 196 70 380-20"/>
+    <path d="M-32 160c120-68 216-62 310-4s178 61 277-9 186-63 278-7 196 70 380-20"/>
+    <path d="M-42 190c120-68 216-62 310-4s178 61 277-9 186-63 278-7 196 70 380-20"/>
+    <path d="M-10 325c125-57 218-48 303 18s171 82 276 21 193-47 274 18 179 82 376 10"/>
+    <path d="M-4 358c125-57 218-48 303 18s171 82 276 21 193-47 274 18 179 82 376 10"/>
+    <path d="M-12 425c125-57 218-48 303 18s171 82 276 21 193-47 274 18 179 82 376 10"/>
+  </g>
+  <path d="M100 438c113-18 143-112 240-93s113 82 196 48 87-143 184-111 100 149 198 139" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" opacity=".85"/>
+  <path d="M100 438c113-18 143-112 240-93s113 82 196 48 87-143 184-111 100 149 198 139" fill="none" stroke="#f0444a" stroke-width="8" stroke-linecap="round" stroke-dasharray="14 12"/>
+  <g fill="#e63c43" stroke="#fff" stroke-width="6">
+    <circle cx="101" cy="438" r="15"/><circle cx="340" cy="349" r="15"/><circle cx="536" cy="393" r="15"/>
+    <circle cx="720" cy="282" r="15"/><circle cx="902" cy="421" r="15"/>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="735" y="52" width="405" height="338" rx="20" fill="#fff"/>
+    <rect x="755" y="72" width="365" height="195" rx="12" fill="url(#cardPhoto)"/>
+    <path d="M755 227 849 152l56 46 72-74 143 133v10H755Z" fill="#354c3c" opacity=".8"/>
+    <circle cx="1020" cy="121" r="24" fill="#f3d996" opacity=".9"/>
+    <text x="755" y="304" font-family="Arial,sans-serif" font-size="21" font-weight="700" fill="#1b2b40">IMG_8882.JPEG</text>
+    <text x="755" y="333" font-family="Arial,sans-serif" font-size="17" fill="#5b6b7c">Nov 21, 2026 · GPS photo location</text>
+    <text x="755" y="360" font-family="Arial,sans-serif" font-size="16" fill="#5b6b7c">40.026742, -105.313836</text>
+  </g>
+  <rect x="28" y="28" width="230" height="42" rx="21" fill="#11253a" opacity=".9"/>
+  <text x="50" y="55" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="1.2" fill="#fff">PHOTOONMAPS · 3D DEMO</text>
+</svg>

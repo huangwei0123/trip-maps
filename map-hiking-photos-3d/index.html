@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make a 3D Hiking Photo Map from GPS Photos | PhotoOnMaps</title>
+  <meta name="description" content="Plot geotagged hiking photos on 3D terrain, connect locations in capture-time order, and share the trip as a web map or Google Earth KMZ.">
+  <link rel="canonical" href="https://www.photoonmaps.com/map-hiking-photos-3d/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Make a 3D Hiking Photo Map">
+  <meta property="og:description" content="Turn GPS-tagged hiking photos into a 3D route map with PhotoOnMaps.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/guides.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Can PhotoOnMaps show my hiking photos on 3D terrain?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Load GPS-tagged photos and enable 3D Terrain. The map places a marker at each photo's coordinates and can display a preview when a marker is selected."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does the line show my exact hiking trail?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The Connect path line joins the included photo locations in capture-time order. It is not a recorded GPS track, so it may be a straight line between photos rather than the exact path walked."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I share a hiking photo map?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "You can download a KMZ for Google Earth or, after signing in, choose Save to Site to upload a shareable trip. Saving to the site uploads the selected map and photo files."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="guide-page">
+  <header class="guide-header">
+    <a class="guide-brand" href="/" aria-label="PhotoOnMaps home">
+      <img src="/icon.svg" alt="">
+      <span>PhotoOnMaps</span>
+    </a>
+    <nav class="guide-nav" aria-label="Guide navigation">
+      <a href="/iphone-photos-on-google-earth/">iPhone photos</a>
+      <a href="/convert-photos-to-kmz/">Photos to KMZ</a>
+      <a href="/extract-gps-from-photos-map/">Find photo GPS</a>
+      <a class="guide-nav-cta" href="/?mode=3d-trail">Try the 3D demo</a>
+    </nav>
+  </header>
+
+  <main class="guide-wrap">
+    <section class="guide-hero">
+      <p class="guide-kicker">Hiking photos · 3D terrain · Trip sharing</p>
+      <h1>Make a 3D hiking photo map</h1>
+      <p class="guide-lede">
+        Put your geotagged trail photos back in the landscape. PhotoOnMaps
+        plots their GPS locations, opens photo previews from map pins, and can
+        connect the locations into a shareable trip map.
+      </p>
+      <div class="guide-actions">
+        <a class="guide-button" href="/?mode=3d-trail">Try the 3D hiking demo <span aria-hidden="true">→</span></a>
+        <a class="guide-button secondary" href="/?kmz=examples/sanitas-20261121.kmz&amp;mode=3d-trail">Explore Mount Sanitas</a>
+      </div>
+    </section>
+
+    <figure class="guide-preview">
+      <img src="/guides-assets/map-preview.svg" width="1200" height="560" alt="Illustration of hiking photos connected along a mountainous route in 3D terrain">
+      <figcaption>Photo markers and a route line are shown over map terrain; the line connects photo locations, not a separately recorded GPS track.</figcaption>
+    </figure>
+
+    <div class="guide-content">
+      <article class="guide-article">
+        <h2>What makes a useful hiking photo map?</h2>
+        <p>
+          Photos with GPS coordinates tell you where a view, campsite, or
+          trail moment happened. A 3D map adds the surrounding terrain, while
+          capture times help put the photo locations in sequence. For best
+          results, use original photos with location metadata and accurate
+          camera times.
+        </p>
+
+        <h2>Build the map</h2>
+        <ol class="guide-steps">
+          <li><strong>Select photos from the hike.</strong> Drag them into PhotoOnMaps or use the file picker. The app reads available GPS and date metadata in your browser.</li>
+          <li><strong>Explore the terrain.</strong> Leave 3D Terrain on, and use Connect path to show a line between photo locations. Select a pin to view its photo.</li>
+          <li><strong>Share or export.</strong> Download a KMZ to open in Google Earth. To create a hosted share link, sign in and choose Save to Site; this explicitly uploads the selected files.</li>
+        </ol>
+
+        <div class="guide-note">
+          <strong>Know what the route line means:</strong> PhotoOnMaps connects
+          the photo points in capture-time order. It does not infer the exact
+          trail between them. For an exact track, use a GPX recording in a
+          mapping tool that supports track import.
+        </div>
+
+        <h2>Frequently asked questions</h2>
+        <section class="guide-faq" aria-label="Frequently asked questions">
+          <details>
+            <summary>Can PhotoOnMaps show hiking photos on 3D terrain?</summary>
+            <p>Yes. Load GPS-tagged photos and enable 3D Terrain. The map places a marker at each photo’s coordinates and can show a preview when a marker is selected.</p>
+          </details>
+          <details>
+            <summary>Does the line show my exact hiking trail?</summary>
+            <p>No. Connect path joins the included photo locations in capture-time order. It can be a straight line between photos rather than the exact path walked.</p>
+          </details>
+          <details>
+            <summary>Can I share a hiking photo map?</summary>
+            <p>Download a KMZ for Google Earth, or sign in and choose Save to Site to upload a shareable trip. Saving uploads the selected map and photo files.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-aside">
+        <h2>Try a real route</h2>
+        <p>The sample loads geotagged photos and a connected route over Mount Sanitas near Boulder, Colorado.</p>
+        <a href="/?kmz=examples/sanitas-20261121.kmz&amp;mode=3d-trail">Open the Mount Sanitas demo →</a>
+      </aside>
+    </div>
+
+    <section class="guide-related">
+      <h2>Related guides</h2>
+      <div class="guide-links">
+        <a href="/iphone-photos-on-google-earth/">iPhone photos on Google Earth</a>
+        <a href="/convert-photos-to-kmz/">Convert photos to KMZ</a>
+        <a href="/extract-gps-from-photos-map/">Find GPS coordinates in photos</a>
+      </div>
+    </section>
+
+    <footer class="guide-footer">
+      <a href="/">PhotoOnMaps</a> · Turn geotagged memories into an explorable map.
+    </footer>
+  </main>
+</body>
+</html>

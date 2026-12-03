@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhotoOnMaps — A4 Demo Flyer</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    :root {
+      color-scheme: light;
+      --ink: #f6f9ff;
+      --muted: #bac6d8;
+      --teal: #53e0cc;
+      --navy: #0a1424;
+      --blue: #2778e8;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+      background: #e6ebf2;
+      color: #152338;
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .print-help {
+      width: min(210mm, calc(100vw - 32px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 14px;
+      color: #25344a;
+      background: #fff;
+      border: 1px solid #d7deea;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .print-help button {
+      flex: 0 0 auto;
+      padding: 9px 14px;
+      color: #fff;
+      background: #1769d2;
+      border: 0;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .flyer {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      width: 210mm;
+      height: 297mm;
+      overflow: hidden;
+      padding: 9mm 10mm 8mm;
+      background:
+        radial-gradient(ellipse at 89% 13%, rgba(39, 120, 232, .25), transparent 35%),
+        radial-gradient(ellipse at 5% 48%, rgba(34, 185, 172, .12), transparent 38%),
+        linear-gradient(148deg, #0a1424 0%, #101e33 62%, #0a1424 100%);
+      color: var(--ink);
+      box-shadow: 0 12px 36px rgba(19, 36, 60, .2);
+    }
+
+    .flyer::before {
+      position: absolute;
+      z-index: -1;
+      top: 72mm;
+      right: -30mm;
+      width: 105mm;
+      height: 105mm;
+      border: 1px solid rgba(83, 224, 204, .13);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .flyer::after {
+      position: absolute;
+      z-index: -1;
+      top: 82mm;
+      right: -20mm;
+      width: 85mm;
+      height: 85mm;
+      border: 1px solid rgba(83, 224, 204, .10);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 3mm;
+      min-height: 12mm;
+    }
+
+    .brand img { width: 10mm; height: 10mm; }
+    .brand-name { font-size: 16pt; font-weight: 800; letter-spacing: -.4px; }
+    .brand-domain { margin-left: auto; color: var(--muted); font-size: 9pt; }
+
+    .hero {
+      padding: 5mm 0 4mm;
+    }
+
+    .eyebrow {
+      margin: 0 0 2mm;
+      color: var(--teal);
+      font-size: 9pt;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 175mm;
+      margin: 0;
+      font-size: 27pt;
+      line-height: 1.05;
+      letter-spacing: -.8px;
+    }
+
+    .subhead {
+      max-width: 175mm;
+      margin: 3mm 0 0;
+      color: #d0d9e7;
+      font-size: 11pt;
+      line-height: 1.4;
+    }
+
+    .demo-frame {
+      position: relative;
+      height: 105mm;
+      overflow: hidden;
+      background: #1c2b3e;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 4mm;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
+    }
+
+    .demo-frame img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 54%;
+    }
+
+    .demo-label {
+      position: absolute;
+      top: 4mm;
+      left: 4mm;
+      padding: 2mm 3mm;
+      color: #fff;
+      background: rgba(8, 18, 31, .82);
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 99px;
+      font-size: 7pt;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3mm;
+      margin: 4mm 0;
+    }
+
+    .feature {
+      min-height: 24mm;
+      padding: 3mm 3.5mm;
+      background: rgba(255, 255, 255, .055);
+      border: 1px solid rgba(255, 255, 255, .11);
+      border-radius: 3mm;
+    }
+
+    .feature-number {
+      display: block;
+      margin-bottom: 1.2mm;
+      color: var(--teal);
+      font-size: 7pt;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .feature strong {
+      display: block;
+      margin-bottom: 1mm;
+      font-size: 9pt;
+    }
+
+    .feature span:last-child {
+      display: block;
+      color: var(--muted);
+      font-size: 7.3pt;
+      line-height: 1.25;
+    }
+
+    .scan-card {
+      display: flex;
+      align-items: center;
+      gap: 6mm;
+      min-height: 55mm;
+      margin-top: auto;
+      padding: 4mm 5mm;
+      color: #142236;
+      background: #f5f8fc;
+      border-radius: 4mm;
+    }
+
+    .qr-wrap {
+      flex: 0 0 45mm;
+      display: grid;
+      width: 45mm;
+      height: 45mm;
+      place-items: center;
+      padding: 1.5mm;
+      background: #fff;
+      border: 1px solid #d4deea;
+      border-radius: 2mm;
+    }
+
+    .qr-wrap img { display: block; width: 100%; height: 100%; }
+
+    .scan-copy { flex: 1; }
+    .scan-kicker {
+      margin: 0 0 1.5mm;
+      color: #147b77;
+      font-size: 8pt;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    .scan-copy h2 {
+      margin: 0;
+      font-size: 19pt;
+      line-height: 1.08;
+      letter-spacing: -.4px;
+    }
+
+    .scan-copy p {
+      margin: 2mm 0;
+      color: #47566b;
+      font-size: 9pt;
+      line-height: 1.35;
+    }
+
+    .site-url {
+      display: inline-block;
+      margin-top: 1mm;
+      color: #125fc2;
+      font-size: 11pt;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 5mm;
+      padding-top: 3mm;
+      color: #aab7c9;
+      font-size: 7.5pt;
+    }
+
+    @media print {
+      html, body {
+        width: 210mm;
+        height: 297mm;
+        padding: 0;
+        background: #fff;
+      }
+
+      .print-help { display: none !important; }
+      .flyer { box-shadow: none; }
+    }
+
+    @media screen and (max-width: 760px) {
+      body { align-items: flex-start; padding: 10px; overflow-x: auto; }
+      .flyer { flex: 0 0 210mm; transform-origin: top left; }
+      .print-help { flex: 0 0 210mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-help">
+    <span><strong>A4 print-ready flyer.</strong> Print at 100% / Actual size; enable background graphics.</span>
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <main class="flyer">
+    <header class="brand">
+      <img src="icon.svg" alt="">
+      <div class="brand-name">PhotoOnMaps</div>
+      <div class="brand-domain">www.photoonmaps.com</div>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">Your photos. Your route. Your story.</p>
+      <h1>Turn your trip photos into a living 3D map.</h1>
+      <p class="subhead">
+        Explore where each photo was taken, follow the route across the landscape,
+        and share your adventure as a web map or Google Earth KMZ.
+      </p>
+    </section>
+
+    <section class="demo-frame" aria-label="PhotoOnMaps live demo showing a Mount Sanitas hiking route">
+      <img src="flyer-assets/sanitas-demo.jpg" alt="PhotoOnMaps 3D satellite map with a connected hiking route and a deer photo popup">
+      <span class="demo-label">LIVE DEMO · MOUNT SANITAS, COLORADO</span>
+    </section>
+
+    <section class="features" aria-label="What you can do">
+      <article class="feature">
+        <span class="feature-number">01 / MAP</span>
+        <strong>See every location</strong>
+        <span>Geotagged photos appear at the places they were taken.</span>
+      </article>
+      <article class="feature">
+        <span class="feature-number">02 / EXPLORE</span>
+        <strong>Follow the journey</strong>
+        <span>Connect your photos into a route over detailed 3D terrain.</span>
+      </article>
+      <article class="feature">
+        <span class="feature-number">03 / SHARE</span>
+        <strong>Take it with you</strong>
+        <span>Share a link or download a KMZ for Google Earth.</span>
+      </article>
+    </section>
+
+    <section class="scan-card">
+      <div class="qr-wrap">
+        <img src="flyer-assets/demo-qr.svg" alt="QR code to open the live Mount Sanitas PhotoOnMaps demo">
+      </div>
+      <div class="scan-copy">
+        <p class="scan-kicker">Scan to explore</p>
+        <h2>See the demo<br>on your phone.</h2>
+        <p>Opens the live Mount Sanitas route. No app to install.</p>
+        <a class="site-url" href="https://www.photoonmaps.com/?kmz=examples/sanitas-20261121.kmz">
+          photoonmaps.com
+        </a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Bring your memories back to the map.</span>
+      <span>PhotoOnMaps · 3D Photo Map &amp; Google Earth KMZ Generator</span>
+    </footer>
+  </main>
+</body>
+</html>

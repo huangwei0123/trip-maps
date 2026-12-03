@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convert Geotagged Photos to KMZ Online | PhotoOnMaps</title>
+  <meta name="description" content="Convert GPS-tagged photos into a Google Earth KMZ online. Preview photo locations and a connected route in 3D, then download a compact KMZ with PhotoOnMaps.">
+  <link rel="canonical" href="https://www.photoonmaps.com/convert-photos-to-kmz/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Convert Geotagged Photos to KMZ Online">
+  <meta property="og:description" content="Preview geotagged photo locations in 3D and download a Google Earth KMZ.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/guides.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Do photos need GPS data to be included in a KMZ map?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PhotoOnMaps needs GPS coordinates in a photo's metadata to place it at a real map location. Photos without GPS metadata are listed but are not added as location pins."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does PhotoOnMaps upload my pictures to convert them to KMZ?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No upload is required to preview photos or download a KMZ. Selected files are processed in your browser. They are uploaded to PhotoOnMaps only if you explicitly choose Save to Site."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I open a KMZ file in Google Earth?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In Google Earth Pro, use File → Open and select the downloaded KMZ. In Google Earth on the web, create or open a project and import the KML or KMZ file from your device."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="guide-page">
+  <header class="guide-header">
+    <a class="guide-brand" href="/" aria-label="PhotoOnMaps home">
+      <img src="/icon.svg" alt="">
+      <span>PhotoOnMaps</span>
+    </a>
+    <nav class="guide-nav" aria-label="Guide navigation">
+      <a href="/iphone-photos-on-google-earth/">iPhone photos</a>
+      <a href="/map-hiking-photos-3d/">Hiking maps</a>
+      <a href="/extract-gps-from-photos-map/">Find photo GPS</a>
+      <a class="guide-nav-cta" href="/?highlight=kmz">Try the KMZ demo</a>
+    </nav>
+  </header>
+
+  <main class="guide-wrap">
+    <section class="guide-hero">
+      <p class="guide-kicker">Geotagged photos · KML · Google Earth</p>
+      <h1>Convert geotagged photos to KMZ online</h1>
+      <p class="guide-lede">
+        Turn photos with GPS metadata into map pins, a connected photo route,
+        and a KMZ file you can open in Google Earth. Preview the result in
+        PhotoOnMaps before downloading.
+      </p>
+      <div class="guide-actions">
+        <a class="guide-button" href="/?highlight=kmz">Launch the KMZ tool <span aria-hidden="true">→</span></a>
+        <a class="guide-button secondary" href="/?kmz=examples/sanitas-20261121.kmz&amp;mode=3d-trail">See a sample KMZ map</a>
+      </div>
+    </section>
+
+    <figure class="guide-preview">
+      <img src="/guides-assets/map-preview.svg" width="1200" height="560" alt="Map preview showing geotagged photo pins, a route line, and a photo detail card">
+      <figcaption>PhotoOnMaps creates map pins from GPS coordinates stored in photo metadata.</figcaption>
+    </figure>
+
+    <div class="guide-content">
+      <article class="guide-article">
+        <h2>What you need before converting</h2>
+        <p>
+          A KMZ can contain a KML map document, photo locations, and embedded
+          images. To put a photo in the right place, the original image needs
+          latitude and longitude in its GPS/EXIF metadata. A picture without
+          location metadata cannot be accurately placed from the image alone.
+        </p>
+
+        <h2>Make a photo KMZ in three steps</h2>
+        <ol class="guide-steps">
+          <li><strong>Choose your photos.</strong> Open the PhotoOnMaps tool and select or drop JPEG, WebP, or other supported photos that contain GPS metadata.</li>
+          <li><strong>Check the map.</strong> PhotoOnMaps reads the available metadata in the browser, places each geotagged photo on the map, and connects photo locations when Connect path is enabled.</li>
+          <li><strong>Download the KMZ.</strong> Open the Download .KMZ menu and choose Compact KMZ. The app builds the file in your browser and downloads it to your device.</li>
+        </ol>
+
+        <h2>Open the KMZ in Google Earth</h2>
+        <p>
+          In Google Earth Pro for desktop, choose <strong>File → Open</strong>
+          and select the downloaded <code>.kmz</code> file. In Google Earth on
+          the web, open a project and use its import option to add the KML/KMZ.
+          Photo placemarks include their map coordinates and, when available,
+          an embedded photo preview.
+        </p>
+        <p>
+          Connect path joins the locations of the included photos; it is not a
+          recorded GPS breadcrumb track. If your camera took only a few photos,
+          the line shows the sequence between those photo locations rather than
+          the exact trail you walked.
+        </p>
+
+        <div class="guide-note">
+          <strong>Files and privacy:</strong> Selecting photos for preview and
+          downloading a KMZ does not upload those photo files. Photo files are
+          uploaded to the site only when you choose <b>Save to Site</b>. Map
+          tiles are requested from third-party providers.
+        </div>
+
+        <h2>Frequently asked questions</h2>
+        <section class="guide-faq" aria-label="Frequently asked questions">
+          <details>
+            <summary>Do photos need GPS data to be included in a KMZ map?</summary>
+            <p>Yes. PhotoOnMaps needs GPS coordinates in a photo’s metadata to place it at a real map location. Photos without GPS metadata are listed but are not added as location pins.</p>
+          </details>
+          <details>
+            <summary>Does PhotoOnMaps upload my pictures to convert them to KMZ?</summary>
+            <p>No upload is required to preview photos or download a KMZ. Selected files are processed in your browser. They are uploaded only if you explicitly choose Save to Site.</p>
+          </details>
+          <details>
+            <summary>How do I open a KMZ file in Google Earth?</summary>
+            <p>In Google Earth Pro, use File → Open and select the downloaded KMZ. In Google Earth on the web, create or open a project and import the file from your device.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-aside">
+        <h2>Try it before converting</h2>
+        <p>Explore a sample route with photo markers, terrain, and a popup, then load your own GPS-tagged pictures.</p>
+        <a href="/?kmz=examples/sanitas-20261121.kmz&amp;mode=3d-trail">Open the live sample →</a>
+      </aside>
+    </div>
+
+    <section class="guide-related">
+      <h2>Related guides</h2>
+      <div class="guide-links">
+        <a href="/iphone-photos-on-google-earth/">iPhone photos on Google Earth</a>
+        <a href="/map-hiking-photos-3d/">Make a 3D hiking photo map</a>
+        <a href="/extract-gps-from-photos-map/">Find GPS coordinates in photos</a>
+      </div>
+    </section>
+
+    <footer class="guide-footer">
+      <a href="/">PhotoOnMaps</a> · Convert GPS-tagged photos into interactive maps and Google Earth KMZ files.
+    </footer>
+  </main>
+</body>
+</html>

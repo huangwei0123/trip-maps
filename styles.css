@@ -82,6 +82,23 @@ header {
   gap: 8px;
 }
 
+.top-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.top-nav-link:hover { background: #f1f3f4; }
+
 .examples-menu .dropdown-menu {
   min-width: 270px;
   max-width: min(80vw, 360px);
@@ -249,6 +266,17 @@ header {
 .toolbar-download-menu > summary:hover,
 .toolbar-download-menu[open] > summary {
   background: var(--primary-hover);
+}
+
+#downloadKmzMenu.guide-highlight > summary {
+  outline: 3px solid #f5b942;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(245, 185, 66, .22);
+  animation: guide-kmz-pulse 1.15s ease-in-out 3;
+}
+
+@keyframes guide-kmz-pulse {
+  50% { box-shadow: 0 0 0 9px rgba(245, 185, 66, .34); }
 }
 
 .toolbar-download-menu .dropdown-menu {
@@ -496,6 +524,30 @@ button.save-btn:hover:not(:disabled) {
 .dropzone span {
   font-size: 0.76rem;
   color: var(--muted);
+}
+
+.privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -5px 5px 0;
+  padding: 7px 9px;
+  color: #35545b;
+  background: #eef8f7;
+  border: 1px solid #d6eeeb;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.privacy-note svg {
+  flex: 0 0 17px;
+  margin-top: 1px;
+  color: #16877d;
+}
+
+.privacy-note strong {
+  color: #12645d;
 }
 
 .url-loader {

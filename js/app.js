@@ -5,7 +5,7 @@ import {
   resizeImageToBlob,
   resolveKmzFetchUrl
 } from "./kmz.js?v=3";
-import { createMapController } from "./map.js?v=2";
+import { createMapController } from "./map.js?v=5";
 import { initAccountSystem } from "./auth.js?v=16";
 
 const DEFAULT_DEMO_KMZ = "examples/sanitas-20261121.kmz";
@@ -39,6 +39,8 @@ const photoSidebar = document.getElementById("photoSidebar");
 const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
 const photoPreviewModal = document.getElementById("photoPreviewModal");
 const photoPreviewFrame = document.getElementById("photoPreviewFrame");
+const downloadKmzMenu = document.getElementById("downloadKmzMenu");
+let highlightKmzWhenReady = new URLSearchParams(window.location.search).get("highlight") === "kmz";
 
 function getActivePhotos() {
   return geotaggedPhotos.filter((p) => p.enabled !== false);
@@ -200,6 +202,12 @@ function updateUI() {
   openSaveModalBtn.disabled = count === 0;
   resetViewBtn.disabled = count === 0;
   clearBtn.disabled = photoList.children.length === 0;
+
+  if (highlightKmzWhenReady && count > 0) {
+    highlightKmzWhenReady = false;
+    downloadKmzMenu?.classList.add("guide-highlight");
+    window.setTimeout(() => downloadKmzMenu?.classList.remove("guide-highlight"), 7000);
+  }
 }
 
 function refreshOverlays(autoOpenPhotoName = null) {
@@ -447,7 +455,7 @@ basemapMenu.querySelectorAll("[data-basemap]").forEach((option) => {
   option.addEventListener("click", () => {
     const selectedBasemap = option.dataset.basemap;
     mapCtrl.setBasemap(selectedBasemap);
-    basemapCurrentLabel.textContent = option.textContent.trim();
+    basemapCurrentLabel.textContent = option.dataset.basemapLabel || option.textContent.trim();
     basemapMenu.querySelectorAll("[data-basemap]").forEach((item) => {
       item.setAttribute("aria-pressed", String(item === option));
     });
@@ -539,6 +547,10 @@ const account = initAccountSystem({
 window.addEventListener("DOMContentLoaded", () => {
   account.checkSessionStatus();
   const params = new URLSearchParams(window.location.search);
+  if (params.get("mode") === "3d-trail") {
+    terrain3dCheckbox.checked = true;
+    connectPathCheckbox.checked = true;
+  }
   const kmzParam = params.get("kmz");
   if (kmzParam) {
     kmzUrlInput.value = kmzParam;

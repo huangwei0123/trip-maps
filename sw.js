@@ -1,4 +1,4 @@
-const CACHE_NAME = "photoonmaps-v14";
+const CACHE_NAME = "photoonmaps-v17";
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -6,7 +6,15 @@ const APP_SHELL_ASSETS = [
   "viewer.html",
   "usage.html",
   "user-guide.html",
+  "guides.css",
+  "guides-assets/map-preview.svg",
+  "iphone-photos-on-google-earth/",
+  "convert-photos-to-kmz/",
+  "map-hiking-photos-3d/",
+  "extract-gps-from-photos-map/",
   "styles.css",
+  "robots.txt",
+  "sitemap.xml",
   "manifest.json",
   "js/app.js",
   "js/map.js",

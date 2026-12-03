@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PhotoOnMaps — Map Your Photos in 3D & View on Google Earth</title>
+  <meta name="description" content="Map geotagged photos in 3D, connect a photo route, and export a Google Earth KMZ. Try PhotoOnMaps with your own GPS-tagged photos." />
+  <link rel="canonical" href="https://www.photoonmaps.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PhotoOnMaps — Map Your Photos in 3D" />
+  <meta property="og:description" content="Turn GPS-tagged photos into an interactive 3D map and shareable Google Earth KMZ." />
+  <meta property="og:url" content="https://www.photoonmaps.com/" />
 
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#1a73e8" />
@@ -13,7 +19,7 @@
   <link rel="apple-touch-icon" href="icon-512.png" />
 
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <link href="styles.css?v=16" rel="stylesheet" />
+  <link href="styles.css?v=20" rel="stylesheet" />
 </head>
 <body>
 
@@ -35,13 +41,22 @@
             <button class="dropdown-item" type="button" data-example-kmz="examples/short_sandbeachLake-20261107.kmz">short_sandbeachLake-20261107.kmz</button>
           </div>
         </details>
+        <a class="top-nav-link" href="user-guide.html">User Guide</a>
+        <details class="nav-dropdown guides-menu">
+          <summary class="dropdown-trigger secondary">Guides <span aria-hidden="true">▾</span></summary>
+          <div class="dropdown-menu dropdown-menu-right">
+            <a class="dropdown-item" href="/iphone-photos-on-google-earth/">iPhone Photos on Google Earth</a>
+            <a class="dropdown-item" href="/convert-photos-to-kmz/">Convert Photos to KMZ</a>
+            <a class="dropdown-item" href="/map-hiking-photos-3d/">3D Hiking Photo Map</a>
+            <a class="dropdown-item" href="/extract-gps-from-photos-map/">Find GPS in Photos</a>
+          </div>
+        </details>
         <button id="openMyTripsBtn" class="secondary" style="display: none;">My Trips</button>
 
         <details class="nav-dropdown">
           <summary class="dropdown-trigger secondary">Service <span aria-hidden="true">▾</span></summary>
           <div class="dropdown-menu">
             <a class="dropdown-item" href="usage.html">Usage</a>
-            <a class="dropdown-item" href="user-guide.html">User Guide</a>
             <button id="openBillingBtn" class="dropdown-item" type="button">Subscription plan</button>
             <a class="dropdown-item" href="mailto:admin@photoonmaps.com">Contact Us · admin@photoonmaps.com</a>
           </div>
@@ -118,6 +133,14 @@
         <span>Supports JPEG/WebP photos with GPS or an existing .KMZ file</span>
         <input type="file" id="fileInput" accept="image/jpeg,image/jpg,image/heic,image/webp,.kmz" multiple hidden />
       </div>
+      <div class="privacy-note" role="note">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 10V7a7 7 0 0 1 14 0v3"></path>
+          <rect x="3" y="10" width="18" height="11" rx="2"></rect>
+          <path d="M12 14v3"></path>
+        </svg>
+        <span><strong>GPS is read in your browser.</strong> Photos stay on your device unless you choose <b>Save to Site</b>. Map tiles are provided by third parties.</span>
+      </div>
 
       <div class="url-loader">
         <input
@@ -148,7 +171,9 @@
             Map: <strong id="basemapCurrentLabel">Satellite</strong> <span aria-hidden="true">▾</span>
           </summary>
           <div class="dropdown-menu">
-            <button class="dropdown-item" type="button" data-basemap="satellite" aria-pressed="true">Satellite</button>
+            <button class="dropdown-item" type="button" data-basemap="satellite" aria-pressed="true">Satellite · no labels</button>
+            <button class="dropdown-item" type="button" data-basemap="satellitePlaces" data-basemap-label="Sat + Places" aria-pressed="false">Satellite + place labels</button>
+            <button class="dropdown-item" type="button" data-basemap="satelliteRoads" data-basemap-label="Sat + Roads &amp; Labels" aria-pressed="false">Satellite + roads &amp; labels</button>
             <button class="dropdown-item" type="button" data-basemap="streets" aria-pressed="false">City Streets</button>
             <button class="dropdown-item" type="button" data-basemap="topographic" aria-pressed="false">Terrain / Topographic</button>
             <button class="dropdown-item" type="button" data-basemap="light" aria-pressed="false">Light Gray</button>
@@ -318,6 +343,6 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script type="module" src="js/app.js?v=17"></script>
+  <script type="module" src="js/app.js?v=20"></script>
 </body>
 </html>
