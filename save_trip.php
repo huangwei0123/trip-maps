@@ -99,7 +99,7 @@ if ($saveMode === 'kmz_only') {
             if (!is_int($index) || $index < 1 || $index > 1000 || isset($seenIndices[$index])) {
                 json_fail('Original image list is invalid.');
             }
-            if (!preg_match('/^original_' . $index . '\.(jpe?g|png|webp)$/i', $name)
+            if (!preg_match('/^original_' . $index . '(?:_[a-f0-9]{64})?\.(jpe?g|png|webp)$/i', $name)
                 || isset($seenNames[$name])) {
                 json_fail('Original image filename is invalid.');
             }
