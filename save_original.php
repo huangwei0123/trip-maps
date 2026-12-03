@@ -11,12 +11,17 @@ require_once __DIR__ . '/lib/usage.php';
 
 boot_session();
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+$method = (string) ($_SERVER['REQUEST_METHOD'] ?? '');
+$action = (string) ($_GET['action'] ?? $_POST['action'] ?? 'upload');
+$isCheck = $method === 'GET' && $action === 'check';
+if (!$isCheck && $method !== 'POST') {
     json_fail('Method not allowed.', 405);
 }
 
 $user = require_verified();
-require_csrf();
+if (!$isCheck) {
+    require_csrf();
+}
 
 $folderSlug = (string) $user['folder_slug'];
 if (!preg_match('/^[a-z0-9_-]{1,64}$/', $folderSlug)) {
@@ -32,11 +37,11 @@ if (!$entitlement['is_pro']) {
     );
 }
 
-$tripSlug = preg_replace('/[^a-z0-9_-]/', '-', strtolower(trim((string) ($_POST['trip_slug'] ?? ''))));
+$request = $isCheck ? $_GET : $_POST;
+$tripSlug = preg_replace('/[^a-z0-9_-]/', '-', strtolower(trim((string) ($request['trip_slug'] ?? ''))));
 $tripSlug = trim((string) $tripSlug, '-');
 $tripSlug = substr($tripSlug !== '' ? $tripSlug : 'trip-' . time(), 0, 60);
 $tripDir = __DIR__ . '/trip/' . $folderSlug . '/' . $tripSlug;
-$action = (string) ($_POST['action'] ?? 'upload');
 
 function originalFilesFromPost(): array
 {
@@ -58,7 +63,7 @@ function originalFilesFromPost(): array
         $filename = basename($file['filename']);
         if ($index < 1 || $index > 1000
             || isset($indices[$index])
-            || !preg_match('/^original_' . $index . '\.(jpe?g|png|webp)$/i', $filename)) {
+            || !preg_match('/^original_' . $index . '(?:_[a-f0-9]{64})?\.(jpe?g|png|webp)$/i', $filename)) {
             json_fail('Original image list is invalid.');
         }
         $indices[$index] = true;
@@ -75,6 +80,27 @@ function originalImagePath(string $tripDir, string $filename): string
         json_fail('An original image is missing. Please retry saving this trip.');
     }
     return $path;
+}
+
+function validOriginalFilename(string $filename): bool
+{
+    return (bool) preg_match(
+        '/^original_[1-9][0-9]*(?:_[a-f0-9]{64})?\.(jpe?g|png|webp)$/i',
+        $filename
+    );
+}
+
+if ($isCheck) {
+    $filename = basename((string) ($_GET['filename'] ?? ''));
+    $sha256 = strtolower((string) ($_GET['sha256'] ?? ''));
+    if (!validOriginalFilename($filename) || !preg_match('/^[a-f0-9]{64}$/', $sha256)) {
+        json_fail('Invalid original image check.', 400);
+    }
+
+    $path = $tripDir . '/' . $filename;
+    $storedHash = is_file($path) ? @hash_file('sha256', $path) : false;
+    $exists = is_string($storedHash) && hash_equals($sha256, $storedHash);
+    json_out(['success' => true, 'exists' => $exists, 'filename' => $exists ? $filename : null]);
 }
 
 if ($action === 'upload') {
@@ -99,8 +125,16 @@ if ($action === 'upload') {
     }
 
     $filename = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename((string) ($_POST['filename'] ?? '')));
-    if (!preg_match('/^original_[1-9][0-9]*\.(jpe?g|png|webp)$/i', $filename)) {
+    if (!validOriginalFilename($filename)) {
         json_fail('Invalid original image filename.');
+    }
+    $expectedHash = strtolower((string) ($_POST['sha256'] ?? ''));
+    if (!preg_match('/^[a-f0-9]{64}$/', $expectedHash)) {
+        json_fail('Invalid original image checksum.');
+    }
+    $uploadedHash = @hash_file('sha256', $tmp);
+    if (!is_string($uploadedHash) || !hash_equals($expectedHash, $uploadedHash)) {
+        json_fail('Original image verification failed.', 400);
     }
 
     try {
@@ -120,7 +154,27 @@ if ($action === 'upload') {
 
     $destination = $tripDir . '/' . $filename;
     $usedBytes = user_storage_bytes($folderSlug);
-    $projectedBytes = $usedBytes - (is_file($destination) ? (int) @filesize($destination) : 0) + $size;
+    if (is_file($destination)) {
+        $existingHash = @hash_file('sha256', $destination);
+        unlock_user_storage($lock);
+        if (is_string($existingHash) && hash_equals($expectedHash, $existingHash)) {
+            json_out([
+                'success' => true,
+                'already_exists' => true,
+                'filename' => $filename,
+                'saved_path' => "trip/$folderSlug/$tripSlug/$filename",
+                'storage_used_bytes' => $usedBytes,
+                'storage_quota_bytes' => $entitlement['storage_quota_bytes'],
+            ]);
+        }
+        json_fail(
+            'A different original image already uses this filename; no files were overwritten.',
+            409,
+            ['error_code' => 'ORIGINAL_EXISTS']
+        );
+    }
+
+    $projectedBytes = $usedBytes + $size;
     if ($projectedBytes > $entitlement['storage_quota_bytes']) {
         unlock_user_storage($lock);
         json_fail(
@@ -144,6 +198,8 @@ if ($action === 'upload') {
     unlock_user_storage($lock);
     json_out([
         'success' => true,
+        'already_exists' => false,
+        'filename' => $filename,
         'saved_path' => "trip/$folderSlug/$tripSlug/$filename",
         'storage_used_bytes' => $usedBytes,
         'storage_quota_bytes' => $entitlement['storage_quota_bytes'],
