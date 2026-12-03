@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#1a73e8" />
   <title>User Guide — PhotoOnMaps</title>
   <link rel="icon" href="icon.svg" />
-  <link href="styles.css?v=16" rel="stylesheet" />
+  <link href="styles.css?v=20" rel="stylesheet" />
 </head>
 <body class="usage-page">
   <header>
@@ -36,6 +36,13 @@
         <h3>1. Add photos or a KMZ</h3>
         <p>Choose photos from your computer or phone, or drag them onto the photo area. Photos need GPS location metadata to appear as map pins.</p>
         <p>You can also open an existing <code>.KMZ</code> file or load a KMZ path using the field in the sidebar.</p>
+        <h4>Enable photo geotagging</h4>
+        <p>PhotoOnMaps reads GPS coordinates stored in the photo. Allowing location access to your browser alone does not geotag photos.</p>
+        <ul>
+          <li><b>iPhone:</b> Go to <b>Settings → Privacy &amp; Security → Location Services</b> and turn it on. Select <b>Camera</b>, choose <b>While Using the App</b>, and enable <b>Precise Location</b>.</li>
+          <li><b>Android:</b> Turn on <b>Settings → Location</b>. Then go to <b>Settings → Apps → Camera → Permissions → Location</b>, allow location while using the app, and enable precise location if available. In Camera settings, turn on <b>Save location</b>, <b>Location tags</b>, or <b>Geo-tagging</b> (the wording varies by phone).</li>
+        </ul>
+        <p>Take new photos after enabling these settings; they do not add GPS data to photos taken earlier. For a better fix, take photos outdoors with location enabled.</p>
       </section>
 
       <section class="guide-card">
