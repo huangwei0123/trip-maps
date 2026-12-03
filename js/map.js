@@ -6,11 +6,13 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
   let activeBasemap = "satellite";
 
   const basemapLayers = {
-    satellite: "satellite-layer",
-    streets: "streets-layer",
-    topographic: "topographic-layer",
-    light: "light-gray-layer",
-    dark: "dark-gray-layer"
+    satellite: ["satellite-layer"],
+    satellitePlaces: ["satellite-layer", "place-labels-layer"],
+    satelliteRoads: ["satellite-layer", "reference-overlay-layer"],
+    streets: ["streets-layer"],
+    topographic: ["topographic-layer"],
+    light: ["light-gray-layer"],
+    dark: ["dark-gray-layer"]
   };
 
   const map = new maplibregl.Map({
@@ -63,6 +65,22 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
           tileSize: 256,
           attribution: "Dark Gray Canvas &copy; Esri and its contributors"
         },
+        placeLabels: {
+          type: "raster",
+          tiles: [
+            "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+          ],
+          tileSize: 256,
+          attribution: "Place labels and boundaries &copy; Esri, HERE, Garmin, OpenStreetMap contributors"
+        },
+        referenceOverlay: {
+          type: "raster",
+          tiles: [
+            "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Reference_Overlay/MapServer/tile/{z}/{y}/{x}"
+          ],
+          tileSize: 256,
+          attribution: "Reference labels &copy; Esri, Garmin, USGS, NPS"
+        },
         terrainDem: {
           type: "raster-dem",
           tiles: [
@@ -78,7 +96,9 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
         { id: "streets-layer", type: "raster", source: "streets", layout: { visibility: "none" } },
         { id: "topographic-layer", type: "raster", source: "topographic", layout: { visibility: "none" } },
         { id: "light-gray-layer", type: "raster", source: "lightGray", layout: { visibility: "none" } },
-        { id: "dark-gray-layer", type: "raster", source: "darkGray", layout: { visibility: "none" } }
+        { id: "dark-gray-layer", type: "raster", source: "darkGray", layout: { visibility: "none" } },
+        { id: "place-labels-layer", type: "raster", source: "placeLabels", layout: { visibility: "none" } },
+        { id: "reference-overlay-layer", type: "raster", source: "referenceOverlay", layout: { visibility: "none" } }
       ],
       terrain: { source: "terrainDem", exaggeration: 1.25 },
       sky: {
@@ -247,8 +267,10 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     activeBasemap = name;
     if (!mapReady) return;
 
-    Object.entries(basemapLayers).forEach(([basemap, layerId]) => {
-      map.setLayoutProperty(layerId, "visibility", basemap === activeBasemap ? "visible" : "none");
+    const visibleLayers = new Set(basemapLayers[activeBasemap]);
+    const allLayerIds = new Set(Object.values(basemapLayers).flat());
+    allLayerIds.forEach((layerId) => {
+      map.setLayoutProperty(layerId, "visibility", visibleLayers.has(layerId) ? "visible" : "none");
     });
   }
 

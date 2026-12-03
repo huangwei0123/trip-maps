@@ -5,7 +5,7 @@ import {
   resizeImageToBlob,
   resolveKmzFetchUrl
 } from "./kmz.js?v=3";
-import { createMapController } from "./map.js?v=3";
+import { createMapController } from "./map.js?v=5";
 import { initAccountSystem } from "./auth.js?v=16";
 
 const DEFAULT_DEMO_KMZ = "examples/sanitas-20261121.kmz";
@@ -455,7 +455,7 @@ basemapMenu.querySelectorAll("[data-basemap]").forEach((option) => {
   option.addEventListener("click", () => {
     const selectedBasemap = option.dataset.basemap;
     mapCtrl.setBasemap(selectedBasemap);
-    basemapCurrentLabel.textContent = option.textContent.trim();
+    basemapCurrentLabel.textContent = option.dataset.basemapLabel || option.textContent.trim();
     basemapMenu.querySelectorAll("[data-basemap]").forEach((item) => {
       item.setAttribute("aria-pressed", String(item === option));
     });

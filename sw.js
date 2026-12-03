@@ -1,4 +1,4 @@
-const CACHE_NAME = "photoonmaps-v16";
+const CACHE_NAME = "photoonmaps-v17";
 
 const APP_SHELL_ASSETS = [
   "./",

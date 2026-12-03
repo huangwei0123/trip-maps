@@ -82,6 +82,23 @@ header {
   gap: 8px;
 }
 
+.top-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.top-nav-link:hover { background: #f1f3f4; }
+
 .examples-menu .dropdown-menu {
   min-width: 270px;
   max-width: min(80vw, 360px);
