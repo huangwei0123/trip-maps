@@ -3,7 +3,7 @@ import {
   escapeHtml,
   prepareOriginalImageAsset,
   resizeImageToBlob
-} from "./kmz.js?v=3";
+} from "./kmz.js?v=4";
 
 /**
  * Account UI: email + password sign-in, registration, password reset by email,

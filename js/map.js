@@ -1,4 +1,4 @@
-import { escapeHtml } from "./kmz.js";
+import { escapeHtml, getPinStylePreset } from "./kmz.js?v=3";
 
 export function createMapController({ onPhotoPreview, onPinSelect }) {
   let mapReady = false;
@@ -123,6 +123,30 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     }
   }
 
+  function applyPinStyle(element, photo, styleId) {
+    const style = getPinStylePreset(styleId);
+    if (element.dataset.pinStyleClass) {
+      element.classList.remove(element.dataset.pinStyleClass);
+    }
+
+    element.classList.add(style.cssClass);
+    element.dataset.pinStyle = style.id;
+    element.dataset.pinStyleClass = style.cssClass;
+    element.style.setProperty("--pin-color", style.color);
+    element.title = photo.name;
+    element.setAttribute("aria-label", `${style.label}: ${photo.name}`);
+  }
+
+  function setPhotoPinStyle(photo, styleId) {
+    if (!photo) return false;
+    const style = getPinStylePreset(styleId);
+    photo.pinStyle = style.id;
+    if (photo.marker) {
+      applyPinStyle(photo.marker.getElement(), photo, style.id);
+    }
+    return true;
+  }
+
   function updateRouteLine(activePhotos, connectPath) {
     if (!mapReady || !map.getSource("route-source")) return;
 
@@ -186,7 +210,7 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     activePhotos.forEach((photo) => {
       const el = document.createElement("div");
       el.className = "photo-pin";
-      el.title = photo.name;
+      applyPinStyle(el, photo, photo.pinStyle);
 
       const popupEl = document.createElement("div");
       popupEl.className = "popup-card";
@@ -304,6 +328,7 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     onLoad,
     resize: () => map.resize(),
     setBasemap,
+    setPhotoPinStyle,
     clearMarkers,
     updateRouteLine,
     fitToPins,

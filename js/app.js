@@ -1,12 +1,13 @@
 import {
   buildKmzBlob,
   escapeHtml,
+  PIN_STYLE_PRESETS,
   parseKmzBuffer,
   resizeImageToBlob,
   resolveKmzFetchUrl
-} from "./kmz.js?v=3";
-import { createMapController } from "./map.js?v=5";
-import { initAccountSystem } from "./auth.js?v=16";
+} from "./kmz.js?v=4";
+import { createMapController } from "./map.js?v=7";
+import { initAccountSystem } from "./auth.js?v=17";
 
 const DEFAULT_DEMO_KMZ = "examples/sanitas-20261121.kmz";
 const FEATURED_PHOTO_NAME = "IMG_8882.JPEG";
@@ -248,6 +249,7 @@ function appendSidebarItem(item, hasGps) {
   const thumbHtml = item.previewUrl
     ? `<img src="${item.previewUrl}" alt="${escapeHtml(item.name)}" class="thumbnail-pic" />`
     : `<div class="thumbnail-placeholder">📍</div>`;
+  const selectedPinStyle = item.pinStyle || "red-pin";
 
   div.innerHTML = `
     ${hasGps ? `<input type="checkbox" class="pin-toggle" checked title="Include in map & KMZ" />` : ""}
@@ -259,6 +261,15 @@ function appendSidebarItem(item, hasGps) {
       </div>
     </div>
     <div class="photo-actions">
+      ${
+        hasGps
+          ? `<select class="pin-style-select" aria-label="Map pin style for ${escapeHtml(item.name)}" title="Choose map pin style">
+              ${PIN_STYLE_PRESETS.map((style) =>
+                `<option value="${style.id}" ${style.id === selectedPinStyle ? "selected" : ""}>${escapeHtml(style.label)}</option>`
+              ).join("")}
+            </select>`
+          : ""
+      }
       ${item.previewUrl ? `<button class="open-tab-btn" title="Open full-size in preview window">Open</button>` : ""}
       <button class="remove-item-btn" title="Remove from list">&times;</button>
     </div>
@@ -269,6 +280,16 @@ function appendSidebarItem(item, hasGps) {
     openBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       openInSinglePreviewTab(item, openBtn);
+    });
+  }
+
+  const pinStyleSelect = div.querySelector(".pin-style-select");
+  if (pinStyleSelect) {
+    pinStyleSelect.addEventListener("click", (e) => e.stopPropagation());
+    pinStyleSelect.addEventListener("change", (e) => {
+      e.stopPropagation();
+      item.pinStyle = pinStyleSelect.value;
+      mapCtrl.setPhotoPinStyle(item, item.pinStyle);
     });
   }
 
@@ -405,6 +426,7 @@ async function handleFiles(fileList) {
           resizedBlob,
           originalBlob: file,
           originalName: file.name,
+          pinStyle: "red-pin",
           enabled: true,
           marker: null,
         };
