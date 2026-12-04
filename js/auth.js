@@ -613,43 +613,11 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
 
-  async function checkOriginalAsset(tripSlug, filename, sha256) {
-    const params = new URLSearchParams({
-      action: "check",
-      trip_slug: tripSlug,
-      filename,
-      sha256,
-    });
-    const response = await fetch(`save_original.php?${params.toString()}`, {
-      credentials: "same-origin",
-      cache: "no-store",
-    });
-    const text = await response.text();
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      throw new Error(`Could not check the saved original (HTTP ${response.status}).`);
-    }
-    if (!response.ok || !data.success) {
-      const error = new Error(data.error || "Could not check the saved original.");
-      error.code = data.error_code || "";
-      throw error;
-    }
-    return data.exists ? data.filename : null;
-  }
-
   async function uploadOriginalAsset(tripSlug, index, asset) {
     const sha256 = await sha256Hex(asset.blob);
-    const legacyFilename = `original_${index + 1}.${asset.extension}`;
-    const existingLegacy = await checkOriginalAsset(tripSlug, legacyFilename, sha256);
-    if (existingLegacy) return existingLegacy;
-
-    // Content-addressed names let retries skip prior uploads without replacing
-    // a different original that happens to use the same photo index.
+    // The upload endpoint is idempotent for a matching content hash, so one
+    // POST per image is enough; avoid two extra preflight requests per photo.
     const filename = `original_${index + 1}_${sha256}.${asset.extension}`;
-    const existingHashed = await checkOriginalAsset(tripSlug, filename, sha256);
-    if (existingHashed) return existingHashed;
 
     const formData = new FormData();
     formData.append("action", "upload");
@@ -675,11 +643,21 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
           "The host blocked this original-image upload (HTTP 403). Ask HostGator/Cloudflare to inspect the WAF or ModSecurity rule for POST /save_original.php; the app already checks Pro access, per-image size, and storage quota."
         );
       }
-      throw new Error(`Original image upload returned HTTP ${response.status} (non-JSON).`);
+      const responseDetails = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+      throw new Error(
+        `Original image upload returned HTTP ${response.status} (non-JSON).`
+        + (responseDetails ? ` Server response: ${responseDetails}` : "")
+      );
     }
 
     if (!response.ok || !data.success) {
-      const error = new Error(data.error || "Original image upload failed.");
+      let message = data.error || "Original image upload failed.";
+      if (data.php_upload_error !== undefined) {
+        message += ` (PHP upload error ${data.php_upload_error}; upload_max_filesize=${data.upload_max_filesize}; post_max_size=${data.post_max_size})`;
+      } else if (data.error_code) {
+        message += ` (${data.error_code})`;
+      }
+      const error = new Error(message);
       error.code = data.error_code || "";
       throw error;
     }
@@ -748,10 +726,20 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
       if (imageQuality === "original" && saveMode === "images_only") {
         const uploadedOriginals = [];
         for (let idx = 0; idx < active.length; idx++) {
-          const asset = await prepareOriginalImageAsset(active[idx]);
+          let asset;
+          try {
+            asset = await prepareOriginalImageAsset(active[idx]);
+          } catch (error) {
+            throw new Error(`Could not prepare original image ${idx + 1} (${active[idx].name}): ${error.message}`);
+          }
           if (!asset) continue;
           activeBtn.textContent = `Uploading original ${uploadedOriginals.length + 1} of ${active.length}...`;
-          const filename = await uploadOriginalAsset(tripSlug, idx, asset);
+          let filename;
+          try {
+            filename = await uploadOriginalAsset(tripSlug, idx, asset);
+          } catch (error) {
+            throw new Error(`Original image ${idx + 1} (${active[idx].name}): ${error.message}`);
+          }
           uploadedOriginals.push({ index: idx + 1, filename });
         }
         if (!uploadedOriginals.length) {
@@ -769,11 +757,21 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
         const uploadedOriginals = [];
         if (imageQuality === "original") {
           for (let idx = 0; idx < active.length; idx++) {
-            const asset = await prepareOriginalImageAsset(active[idx]);
+            let asset;
+            try {
+              asset = await prepareOriginalImageAsset(active[idx]);
+            } catch (error) {
+              throw new Error(`Could not prepare original image ${idx + 1} (${active[idx].name}): ${error.message}`);
+            }
             if (!asset) continue;
 
-            activeBtn.textContent = `Checking original ${uploadedOriginals.length + 1}...`;
-            const filename = await uploadOriginalAsset(tripSlug, idx, asset);
+            activeBtn.textContent = `Uploading original ${uploadedOriginals.length + 1} of ${active.length}...`;
+            let filename;
+            try {
+              filename = await uploadOriginalAsset(tripSlug, idx, asset);
+            } catch (error) {
+              throw new Error(`Original image ${idx + 1} (${active[idx].name}): ${error.message}`);
+            }
             const originalUrl = new URL("original_image.php", window.location.href);
             originalUrl.searchParams.set("folder", state.user.folderSlug);
             originalUrl.searchParams.set("trip", tripSlug);

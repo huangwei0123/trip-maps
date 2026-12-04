@@ -9,17 +9,23 @@ require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/billing.php';
 require_once __DIR__ . '/lib/usage.php';
 
+// API responses must remain valid JSON; keep PHP diagnostics in server logs.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 boot_session();
 
 $method = (string) ($_SERVER['REQUEST_METHOD'] ?? '');
 $action = (string) ($_GET['action'] ?? $_POST['action'] ?? 'upload');
 $isCheck = $method === 'GET' && $action === 'check';
-if (!$isCheck && $method !== 'POST') {
+$isDiagnostics = $method === 'GET' && $action === 'diagnostics';
+$isReadAction = $isCheck || $isDiagnostics;
+if (!$isReadAction && $method !== 'POST') {
     json_fail('Method not allowed.', 405);
 }
 
 $user = require_verified();
-if (!$isCheck) {
+if (!$isReadAction) {
     require_csrf();
 }
 
@@ -35,6 +41,18 @@ if (!$entitlement['is_pro']) {
         403,
         ['error_code' => 'PRO_REQUIRED']
     );
+}
+
+if ($isDiagnostics) {
+    json_out([
+        'success' => true,
+        'php_version' => PHP_VERSION,
+        'upload_max_filesize' => (string) ini_get('upload_max_filesize'),
+        'post_max_size' => (string) ini_get('post_max_size'),
+        'max_execution_time' => (string) ini_get('max_execution_time'),
+        'max_input_time' => (string) ini_get('max_input_time'),
+        'memory_limit' => (string) ini_get('memory_limit'),
+    ]);
 }
 
 $request = $isCheck ? $_GET : $_POST;
@@ -90,6 +108,25 @@ function validOriginalFilename(string $filename): bool
     );
 }
 
+function phpIniBytes(string $value): int
+{
+    $value = trim($value);
+    if ($value === '' || $value === '0' || $value === '-1') {
+        return 0;
+    }
+
+    $unit = strtolower(substr($value, -1));
+    $number = (float) $value;
+    if ($unit === 'g') {
+        $number *= 1024 * 1024 * 1024;
+    } elseif ($unit === 'm') {
+        $number *= 1024 * 1024;
+    } elseif ($unit === 'k') {
+        $number *= 1024;
+    }
+    return (int) $number;
+}
+
 if ($isCheck) {
     $filename = basename((string) ($_GET['filename'] ?? ''));
     $sha256 = strtolower((string) ($_GET['sha256'] ?? ''));
@@ -105,8 +142,74 @@ if ($isCheck) {
 
 if ($action === 'upload') {
     $file = $_FILES['original_file'] ?? null;
-    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        json_fail('Missing or invalid original image upload.');
+    if (!is_array($file)) {
+        $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+        $postMax = (string) ini_get('post_max_size');
+        $postMaxBytes = phpIniBytes($postMax);
+        if ($contentLength > 0 && $postMaxBytes > 0 && $contentLength > $postMaxBytes) {
+            json_fail(
+                'This request exceeded the active PHP post_max_size (' . $postMax . ').',
+                413,
+                [
+                    'error_code' => 'PHP_POST_MAX_SIZE',
+                    'content_length_bytes' => $contentLength,
+                    'post_max_size' => $postMax,
+                ]
+            );
+        }
+        json_fail('PHP did not receive the original image file.', 400, ['error_code' => 'UPLOAD_NO_FILE']);
+    }
+
+    $uploadError = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($uploadError !== UPLOAD_ERR_OK) {
+        $uploadErrors = [
+            UPLOAD_ERR_INI_SIZE => [
+                'The image exceeds the active PHP upload_max_filesize.',
+                'PHP_UPLOAD_MAX_FILESIZE',
+                413,
+            ],
+            UPLOAD_ERR_FORM_SIZE => [
+                'The image exceeds the upload form size limit.',
+                'PHP_FORM_MAX_FILESIZE',
+                413,
+            ],
+            UPLOAD_ERR_PARTIAL => [
+                'The image upload was interrupted before the whole file arrived.',
+                'PHP_UPLOAD_PARTIAL',
+                400,
+            ],
+            UPLOAD_ERR_NO_FILE => [
+                'PHP received no original image file.',
+                'UPLOAD_NO_FILE',
+                400,
+            ],
+            UPLOAD_ERR_NO_TMP_DIR => [
+                'PHP could not find its temporary upload directory.',
+                'PHP_UPLOAD_NO_TMP_DIR',
+                500,
+            ],
+            UPLOAD_ERR_CANT_WRITE => [
+                'PHP could not write the uploaded image to its temporary directory.',
+                'PHP_UPLOAD_CANT_WRITE',
+                500,
+            ],
+            UPLOAD_ERR_EXTENSION => [
+                'A PHP extension stopped the image upload.',
+                'PHP_UPLOAD_EXTENSION',
+                500,
+            ],
+        ];
+        [$message, $errorCode, $status] = $uploadErrors[$uploadError] ?? [
+            'PHP rejected the original image upload.',
+            'PHP_UPLOAD_UNKNOWN',
+            500,
+        ];
+        json_fail($message, $status, [
+            'error_code' => $errorCode,
+            'php_upload_error' => $uploadError,
+            'upload_max_filesize' => (string) ini_get('upload_max_filesize'),
+            'post_max_size' => (string) ini_get('post_max_size'),
+        ]);
     }
 
     $size = (int) ($file['size'] ?? 0);
@@ -154,6 +257,28 @@ if ($action === 'upload') {
 
     $destination = $tripDir . '/' . $filename;
     $usedBytes = user_storage_bytes($folderSlug);
+
+    // Older versions used index-based names. Reuse an identical legacy file
+    // without requiring a separate client preflight request.
+    if (preg_match('/^original_([1-9][0-9]*)_[a-f0-9]{64}\.(jpe?g|png|webp)$/i', $filename, $parts)) {
+        $legacyFilename = 'original_' . $parts[1] . '.' . $parts[2];
+        $legacyPath = $tripDir . '/' . $legacyFilename;
+        if (is_file($legacyPath)) {
+            $legacyHash = @hash_file('sha256', $legacyPath);
+            if (is_string($legacyHash) && hash_equals($expectedHash, $legacyHash)) {
+                unlock_user_storage($lock);
+                json_out([
+                    'success' => true,
+                    'already_exists' => true,
+                    'filename' => $legacyFilename,
+                    'saved_path' => "trip/$folderSlug/$tripSlug/$legacyFilename",
+                    'storage_used_bytes' => $usedBytes,
+                    'storage_quota_bytes' => $entitlement['storage_quota_bytes'],
+                ]);
+            }
+        }
+    }
+
     if (is_file($destination)) {
         $existingHash = @hash_file('sha256', $destination);
         unlock_user_storage($lock);
@@ -194,7 +319,7 @@ if ($action === 'upload') {
         json_fail('Failed to save the original image. Please try again.', 500);
     }
 
-    $usedBytes = user_storage_bytes($folderSlug);
+    $usedBytes = $projectedBytes;
     unlock_user_storage($lock);
     json_out([
         'success' => true,
