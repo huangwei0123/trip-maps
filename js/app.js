@@ -5,8 +5,8 @@ import {
   parseKmzBuffer,
   resizeImageToBlob,
   resolveKmzFetchUrl
-} from "./kmz.js?v=4";
-import { createMapController } from "./map.js?v=8";
+} from "./kmz.js?v=5";
+import { createMapController } from "./map.js?v=9";
 import { initAccountSystem } from "./auth.js?v=17";
 
 const DEFAULT_DEMO_KMZ = "examples/sanitas-20261121.kmz";

@@ -1,4 +1,4 @@
-import { escapeHtml, getPinStylePreset } from "./kmz.js?v=4";
+import { escapeHtml, getPinStylePreset } from "./kmz.js?v=5";
 
 export function createMapController({ onPhotoPreview, onPinSelect }) {
   let mapReady = false;

@@ -79,6 +79,29 @@ export async function prepareOriginalImageAsset(photo) {
   let blob = photo.originalBlob || photo.resizedBlob;
   if (!blob) return null;
 
+  // A hosted KMZ embeds a compact preview but can link to the full-size source.
+  // Prefer that source when re-saving the trip, rather than uploading the
+  // embedded preview as though it were the original.
+  if (photo.originalUrl) {
+    const response = await fetch(photo.originalUrl, {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      throw new Error(`Could not load the full-size original (HTTP ${response.status}).`);
+    }
+
+    const originalBlob = await response.blob();
+    if (
+      !originalBlob.size
+      || (originalBlob.type && !originalBlob.type.startsWith("image/")
+        && originalBlob.type !== "application/octet-stream")
+    ) {
+      throw new Error("The linked full-size original is not a valid image.");
+    }
+    blob = originalBlob;
+  }
+
   const filename = photo.originalName || photo.name || "";
   let extension = filenameExtension(filename) || extensionForMime(blob.type);
   if (!["jpg", "jpeg", "png", "webp"].includes(extension)) {
