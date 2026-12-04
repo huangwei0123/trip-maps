@@ -5,9 +5,9 @@ import {
   parseKmzBuffer,
   resizeImageToBlob,
   resolveKmzFetchUrl
-} from "./kmz.js?v=5";
-import { createMapController } from "./map.js?v=9";
-import { initAccountSystem } from "./auth.js?v=17";
+} from "./kmz.js?v=6";
+import { createMapController } from "./map.js?v=10";
+import { initAccountSystem } from "./auth.js?v=18";
 
 const DEFAULT_DEMO_KMZ = "examples/sanitas-20261121.kmz";
 const FEATURED_PHOTO_NAME = "IMG_8882.JPEG";
@@ -66,6 +66,7 @@ function buildPreviewPayload(selectedItem) {
   const items = visibleItems.map((p) => ({
     id: p.id,
     url: p.originalUrl || p.previewUrl,
+    fallbackUrl: p.originalUrl ? p.previewUrl : null,
     name: p.name,
     meta: `Coordinates: ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}${p.dateStr ? ` • ${p.dateStr}` : ""}`,
   }));
@@ -75,6 +76,7 @@ function buildPreviewPayload(selectedItem) {
     items.unshift({
       id: selectedItem.id,
       url: selectedItem.originalUrl || selectedItem.previewUrl,
+      fallbackUrl: selectedItem.originalUrl ? selectedItem.previewUrl : null,
       name: selectedItem.name,
       meta: selectedItem.dateStr || "No GPS Metadata",
     });

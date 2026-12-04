@@ -209,6 +209,16 @@
       photoTitle.textContent = item.name || "Photo";
       photoCounter.textContent = `${currentIndex + 1} / ${playlist.length}`;
       photoMeta.textContent = item.meta || "";
+      fullImage.onerror = () => {
+        if (item.fallbackUrl && item.fallbackUrl !== item.url) {
+          fullImage.onerror = null;
+          fullImage.src = item.fallbackUrl;
+          photoMeta.textContent = `${item.meta || ""} • Showing embedded preview; full-size original unavailable.`;
+          downloadLink.href = item.fallbackUrl;
+          return;
+        }
+        fullImage.alt = `Could not load ${item.name || "photo"}.`;
+      };
       fullImage.src = item.url;
 
       downloadLink.href = item.url;

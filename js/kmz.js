@@ -328,7 +328,18 @@ export async function parseKmzBuffer(arrayBuffer) {
       try {
         const resolvedUrl = new URL(href, window.location.href);
         if (resolvedUrl.origin === window.location.origin) {
-          originalUrl = resolvedUrl.href;
+          const originalPath = resolvedUrl.pathname.match(
+            /^\/trip\/([a-z0-9_-]{1,64})\/([a-z0-9_-]{1,60})\/(original_[1-9][0-9]*(?:_[a-f0-9]{64})?\.(?:jpe?g|png|webp))$/i
+          );
+          if (originalPath) {
+            const imageUrl = new URL("original_image.php", resolvedUrl.origin);
+            imageUrl.searchParams.set("folder", originalPath[1]);
+            imageUrl.searchParams.set("trip", originalPath[2]);
+            imageUrl.searchParams.set("filename", originalPath[3]);
+            originalUrl = imageUrl.href;
+          } else {
+            originalUrl = resolvedUrl.href;
+          }
         }
       } catch {
         // Ignore invalid original-image links embedded in an external KMZ.

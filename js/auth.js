@@ -3,7 +3,7 @@ import {
   escapeHtml,
   prepareOriginalImageAsset,
   resizeImageToBlob
-} from "./kmz.js?v=5";
+} from "./kmz.js?v=6";
 
 /**
  * Account UI: email + password sign-in, registration, password reset by email,
@@ -774,9 +774,11 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
 
             activeBtn.textContent = `Checking original ${uploadedOriginals.length + 1}...`;
             const filename = await uploadOriginalAsset(tripSlug, idx, asset);
-            const relativePath =
-              `trip/${state.user.folderSlug}/${tripSlug}/${filename}`;
-            originalUrls[idx] = new URL(relativePath, window.location.href).href;
+            const originalUrl = new URL("original_image.php", window.location.href);
+            originalUrl.searchParams.set("folder", state.user.folderSlug);
+            originalUrl.searchParams.set("trip", tripSlug);
+            originalUrl.searchParams.set("filename", filename);
+            originalUrls[idx] = originalUrl.href;
             uploadedOriginals.push({ index: idx + 1, filename });
           }
           if (!uploadedOriginals.length) {
