@@ -639,8 +639,17 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
       data = JSON.parse(text);
     } catch {
       if (response.status === 403) {
+        const responseDetails = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
+        const server = response.headers.get("server");
+        const requestId = response.headers.get("cf-ray")
+          || response.headers.get("x-request-id")
+          || response.headers.get("x-mod-security-id");
         throw new Error(
-          "The host blocked this original-image upload (HTTP 403). Ask HostGator/Cloudflare to inspect the WAF or ModSecurity rule for POST /save_original.php; the app already checks Pro access, per-image size, and storage quota."
+          "The upload request received a non-JSON HTTP 403."
+          + (server ? ` Server: ${server}.` : "")
+          + (requestId ? ` Request ID: ${requestId}.` : "")
+          + (responseDetails ? ` Response: ${responseDetails}` : "")
+          + " Ask HostGator/Cloudflare to trace this request ID and check WAF/security events for POST /save_original.php."
         );
       }
       const responseDetails = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);

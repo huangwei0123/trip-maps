@@ -7,7 +7,7 @@ import {
   resolveKmzFetchUrl
 } from "./kmz.js?v=6";
 import { createMapController } from "./map.js?v=10";
-import { initAccountSystem } from "./auth.js?v=21";
+import { initAccountSystem } from "./auth.js?v=22";
 
 const DEFAULT_DEMO_KMZ = "examples/sanitas-20261121.kmz";
 const FEATURED_PHOTO_NAME = "IMG_8882.JPEG";
