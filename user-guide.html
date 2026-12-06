@@ -25,46 +25,307 @@
     </div>
   </header>
 
+  <!-- Source of truth: docs/user-guide/user-guide.md. Keep both in sync. -->
   <main class="guide-main">
     <div class="guide-heading">
       <h2>PhotoOnMaps User Guide</h2>
-      <p>Turn geotagged photos into an interactive map, then save and share your trip.</p>
+      <p>Turn geotagged photos into an interactive 3D map, then save it, share a link, or open it in Google Earth.</p>
     </div>
 
-    <div class="guide-grid">
-      <section class="guide-card">
-        <h3>1. Add photos or a KMZ</h3>
-        <p>Choose photos from your computer or phone, or drag them onto the photo area. Photos need GPS location metadata to appear as map pins.</p>
-        <p>You can also open an existing <code>.KMZ</code> file or load a KMZ path using the field in the sidebar.</p>
+    <div class="guide-grid" style="grid-template-columns: 1fr;">
+      <nav class="guide-card" aria-label="Contents">
+        <h3>Contents</h3>
+        <ol>
+          <li><a href="#account">Create an account and sign in</a></li>
+          <li><a href="#add-photos">Add photos</a></li>
+          <li><a href="#explore">Explore the map</a></li>
+          <li><a href="#save-share">Save and share</a></li>
+          <li><a href="#plans">Plans and billing</a></li>
+          <li><a href="#faq">Privacy, troubleshooting and FAQ</a></li>
+        </ol>
+        <p>You don't need an account to map photos or download a compact <code>.KMZ</code>. An account lets you download original-quality KMZ files and save trips to the site so you can share a link.</p>
+      </nav>
+
+      <!-- ============================================== 1. Account -->
+      <section class="guide-card" id="account">
+        <h3>1. Create an account and sign in</h3>
+
+        <h4>Register</h4>
+        <ol>
+          <li>Click <b>Login / Register</b> in the top bar, then choose the <b>Register</b> tab.</li>
+          <li>Enter your <b>Email address</b> and a password in <b>Create Password (min 10 characters)</b>, then click <b>Register</b>.</li>
+        </ol>
+        <p>Password rules:</p>
+        <ul>
+          <li>10 to 128 characters.</li>
+          <li>It can't be one character repeated, can't contain the part of your email address before the <code>@</code>, and can't be a very common password.</li>
+          <li>It's also checked against a database of passwords exposed in known data breaches. If it has appeared in one, choose another.</li>
+        </ul>
+        <p>After you register you are signed in straight away and we send a confirmation email. The link in it expires in <b>24 hours</b>.</p>
+        <!-- screenshot: Register tab of the sign-in window, with the "Create Password (min 10 characters)" field -->
+
+        <h4>Confirm your email address</h4>
+        <p>Until you confirm your address, a yellow banner says <i>&ldquo;Confirm your email address to save trips to the site.&rdquo;</i> You can still map photos and download KMZ files, but you can't <b>Save to Site</b> or buy a plan.</p>
+        <ul>
+          <li>Open the email and click the link. You'll see <b>Email confirmed</b> and can save trips right away.</li>
+          <li>Didn't get it, or the link expired? Click <b>Resend email</b> in the yellow banner. Check your spam folder too.</li>
+          <li>Registering again with the same email and the same password also re-sends the link while the address is unconfirmed.</li>
+        </ul>
+        <!-- screenshot: yellow "Confirm your email address" banner with the "Resend email" button -->
+
+        <h4>Sign in and sign out</h4>
+        <ul>
+          <li><b>Sign in:</b> click <b>Login / Register</b>, stay on the <b>Login</b> tab, enter your email and password, and click <b>Login</b>.</li>
+          <li>After 5 wrong passwords for the same email within 15 minutes you'll see <i>&ldquo;Too many attempts. Please wait a few minutes and try again.&rdquo;</i></li>
+          <li><b>Sign out:</b> click your avatar or email address in the top bar to open the account menu, then choose <b>Log out</b>.</li>
+        </ul>
+
+        <h4>Forgot your password</h4>
+        <ol>
+          <li>Click <b>Login / Register</b>, then <b>Forgot password?</b> below the password field.</li>
+          <li>Enter your email address and click <b>Send Reset Link</b>.</li>
+          <li>Open the email and click the link (it expires in <b>one hour</b> and works once).</li>
+          <li>On the <b>Choose a new password</b> page, fill in <b>New password</b> and <b>Confirm new password</b>, then click <b>Save new password</b>.</li>
+        </ol>
+        <p>Resetting your password signs you in on that device, signs you out everywhere else, and also confirms your email address.</p>
+
+        <h4>Change your password</h4>
+        <p>There is no separate <i>Change password</i> button in the app yet. To change your password, choose <b>Log out</b>, then follow the <b>Forgot password?</b> steps above.</p>
       </section>
 
-      <section class="guide-card">
-        <h3>2. Explore your map</h3>
+      <!-- ============================================== 2. Add photos -->
+      <section class="guide-card" id="add-photos">
+        <h3>2. Add photos</h3>
+
+        <h4>Supported files</h4>
         <ul>
-          <li>Use <b>3D Terrain</b> to toggle terrain, and <b>Connect path</b> to show or hide the route.</li>
-          <li>Choose Satellite, City Streets, Terrain / Topographic, or a light/dark gray background from <b>Map style</b>.</li>
-          <li>Select a photo in the list or a pin to focus that location.</li>
-          <li>Tap a thumbnail to open the full-size viewer; close it to return to the same map position.</li>
-          <li>Choose a trip from <b>Examples</b> to try the map. <b>Reset 3D View</b> fits the map to your pins.</li>
+          <li><b>JPEG</b> photos (<code>.jpg</code>, <code>.jpeg</code>) work everywhere.</li>
+          <li><b>HEIC/HEIF</b> (the iPhone default) works in browsers that can display HEIC, such as Safari on iPhone, iPad and Mac. Other browsers may list the photo as <i>&ldquo;No GPS metadata found&rdquo;</i>. If that happens, convert it to JPEG first.</li>
+          <li><b>WebP</b> photos are supported. WebP and HEIC images are converted to JPEG inside the KMZ files you download, for Google Earth compatibility.</li>
+          <li>An existing <b><code>.KMZ</code></b> file (for example, one you downloaded from PhotoOnMaps earlier).</li>
+        </ul>
+
+        <h4>Photos need GPS location data</h4>
+        <p>A photo appears as a pin only if it contains GPS coordinates in its EXIF metadata. Photos without them stay in the list marked <i>&ldquo;No GPS metadata found&rdquo;</i>. Click <b>Remove No-GPS</b> to clear them all.</p>
+        <p><b>Turn on location tagging on iPhone:</b> open <b>Settings &rarr; Privacy &amp; Security &rarr; Location Services</b>, make sure Location Services is on, then tap <b>Camera</b> and choose <b>While Using the App</b>. New photos will include their location.</p>
+        <p><b>Turn on location tagging on Android:</b> open the <b>Camera</b> app, open its settings (usually a gear icon) and turn on the option called <b>Save location</b>, <b>Location tags</b> or similar. The exact wording depends on the phone maker. Android's location setting must also be on.</p>
+        <p>When you send photos from a phone (AirDrop, share sheet, messaging apps), some apps remove location data. On iPhone, tap <b>Options</b> in the share sheet and make sure <b>Location</b> is included. Some phone photo pickers also remove location when you choose photos in a browser. If your pins are missing, try choosing the files from the Files app instead.</p>
+
+        <h4>Add photos to the map</h4>
+        <ul>
+          <li>Click or tap <b>+ Select or Drop Photos (Desktop or Phone)</b> in the left panel and choose one or more photos, or</li>
+          <li>Drag photos from your computer onto that area.</li>
+        </ul>
+        <p>Your photos are read <b>in your browser</b>. They stay on your device unless you choose <b>Save to Site</b>. Pins are ordered by the date each photo was taken.</p>
+        <!-- screenshot: left panel with the drop area, privacy note and a list of photos, including one marked "No GPS metadata found" -->
+        <p>The demo trip that loads when you open the site is cleared automatically when you add your own photos. If you loaded a different example first, click <b>Clear</b> before adding your photos so they aren't mixed together.</p>
+
+        <h4>Open an existing KMZ</h4>
+        <ul>
+          <li>Choose a <code>.kmz</code> file with <b>+ Select or Drop Photos</b>, or drag it onto that area. It replaces what's currently on the map.</li>
+          <li>Or type a path into the <b>Load KMZ path</b> field (for example <code>examples/sanitas-20261121.kmz</code>) and click <b>Load</b>.</li>
+        </ul>
+
+        <h4>Size limits</h4>
+        <p>There is no size limit for mapping photos in your browser or downloading KMZ files. Limits apply only when you save to the site:</p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px;">
+          <thead>
+            <tr><th style="text-align: left; padding: 6px; border-bottom: 1px solid #dadce0;"></th><th style="text-align: left; padding: 6px; border-bottom: 1px solid #dadce0;">Free</th><th style="text-align: left; padding: 6px; border-bottom: 1px solid #dadce0;">Pro / Lifetime Pro</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding: 6px; border-bottom: 1px solid #eee;">Total saved storage</td><td style="padding: 6px; border-bottom: 1px solid #eee;">1 GB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">20 GB</td></tr>
+            <tr><td style="padding: 6px; border-bottom: 1px solid #eee;">Largest single image</td><td style="padding: 6px; border-bottom: 1px solid #eee;">16 MB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">64 MB</td></tr>
+            <tr><td style="padding: 6px; border-bottom: 1px solid #eee;">Largest saved KMZ</td><td style="padding: 6px; border-bottom: 1px solid #eee;">64 MB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">64 MB</td></tr>
+            <tr><td style="padding: 6px;">Host original-resolution photos</td><td style="padding: 6px;">No</td><td style="padding: 6px;">Yes</td></tr>
+          </tbody>
+        </table>
+        <p>These are the standard limits. <b>Service &rarr; Subscription plan</b> shows the limits and storage use for your account. Compact saves resize photos first, so they rarely reach the per-image limit.</p>
+      </section>
+
+      <!-- ============================================== 3. Explore -->
+      <section class="guide-card" id="explore">
+        <h3>3. Explore the map</h3>
+        <ul>
+          <li><b>3D Terrain</b> (top bar) switches 3D mountains on or off.</li>
+          <li><b>Connect path</b> draws or hides a line joining your photos in order. The line is also included in downloaded KMZ files when it's on.</li>
+          <li><b>Tilt and rotate:</b> hold <b>Ctrl</b> and drag, or right-click and drag.</li>
+          <li><b>Reset 3D View</b> fits the map to all your pins.</li>
+          <li><b>Map style:</b> use the <b>Map:</b> button at the top left of the map to choose <i>Satellite &middot; no labels</i>, <i>Satellite + place labels</i>, <i>Satellite + roads &amp; labels</i>, <i>City Streets</i>, <i>Terrain / Topographic</i>, <i>Light Gray</i> or <i>Dark Gray</i>.</li>
+          <li><b>Hide panel / Show panel</b> collapses the photo list to give the map more room.</li>
+        </ul>
+        <!-- screenshot: map in 3D terrain with the photo path, open pin popup and the "Map:" style menu -->
+
+        <h4>Pins and the photo list</h4>
+        <ul>
+          <li>Click a photo in the list to fly to its pin. Click a pin to see its thumbnail, date and coordinates.</li>
+          <li>Untick a photo's checkbox (<i>Include in map &amp; KMZ</i>) to hide it from the map and from KMZ files and saves without removing it.</li>
+          <li>Click <b>&times;</b> to remove a photo from the list.</li>
+        </ul>
+
+        <h4>The photo viewer</h4>
+        <p>Click a thumbnail, the <b>Open</b> button, or the image in a pin popup to open the full-size viewer.</p>
+        <ul>
+          <li>Use <b>&larr; Previous</b> / <b>Next &rarr;</b>, the side arrows, or the left and right arrow keys to move between photos. The map follows along.</li>
+          <li><b>Download</b> saves the photo you're viewing.</li>
+          <li>Click <b>&times;</b> or press <b>Esc</b> to close it. On phones the viewer opens over the page, so closing it returns you to the same spot on the map.</li>
+        </ul>
+        <!-- screenshot: full-size photo viewer with Previous / Next / Download buttons -->
+
+        <h4>Examples</h4>
+        <p>Open <b>Examples</b> in the top bar and choose a sample trip to try the map without your own photos.</p>
+      </section>
+
+      <!-- ============================================== 4. Save and share -->
+      <section class="guide-card" id="save-share">
+        <h3>4. Save and share</h3>
+
+        <h4>Compact vs original resolution</h4>
+        <ul>
+          <li><b>Compact:</b> photos are resized (about 1000 pixels wide) to keep files small. Available to everyone, with or without an account.</li>
+          <li><b>Original resolution:</b> keeps your photos at full size.
+            <ul>
+              <li>Download an <b>Original-quality KMZ</b>: any signed-in account, free or paid.</li>
+              <li>Host originals on PhotoOnMaps: <b>Pro</b> or <b>Lifetime Pro</b> only.</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h4>Download a .KMZ</h4>
+        <p>Open <b>Download .KMZ</b> in the top bar:</p>
+        <ul>
+          <li><b>Compact KMZ:</b> for everyone. The file is saved as <code>photoonmaps_trip_compact.kmz</code>.</li>
+          <li><b>Original-quality KMZ:</b> shown when you're signed in. It embeds your full-size photos (saved as <code>photoonmaps_trip_original.kmz</code>), which is best for offline use in Google Earth.</li>
+          <li><b>Sign in for Original quality:</b> shown when you're signed out. It opens the sign-in window.</li>
+        </ul>
+        <p>Only photos that are ticked in the list are included.</p>
+        <!-- screenshot: open "Download .KMZ" menu showing Compact KMZ and Original-quality KMZ -->
+
+        <h4>Save to Site</h4>
+        <p>You need to be signed in with a confirmed email address.</p>
+        <ol>
+          <li>Click <b>Save to Site</b>.</li>
+          <li>Enter a <b>Trip Name</b> (for example <code>sanitas-hike-2026</code>). It's turned into lowercase letters, numbers, <code>-</code> and <code>_</code>, up to 60 characters. If you leave it blank, a name like <code>trip-1767225600000</code> is used.</li>
+          <li>Under <b>Image quality for this save</b>, choose <b>Compact &mdash; resized to save storage</b>, or (Pro only) <b>Original resolution &mdash; larger files</b>.</li>
+          <li>Click <b>Save .KMZ</b> to create a shareable 3D map. <b>Save Images</b> only stores the photos in your folder (see below).</li>
+        </ol>
+        <p>Saving again with the same <b>Trip Name</b> replaces that trip's KMZ.</p>
+        <p>When the save finishes you'll see <b>Saved .KMZ! Share this 3D Map Link:</b> with the link, a <b>Copy Link</b> button and <b>Download Hosted .KMZ</b>.</p>
+        <p>With <b>Original resolution</b>, each full-size photo is uploaded separately (you'll see <i>&ldquo;Checking original 1...&rdquo;</i> progress). The map stays fast because it uses compact thumbnails and loads the full-size original only when someone opens a photo.</p>
+        <p><b>Save Images</b> stores the photos as files in your trip folder without a map. Its link points to that folder and does not show a 3D map. To share a map, use <b>Save .KMZ</b>.</p>
+        <!-- screenshot: "Save to Your Directory" window after saving, with the share link and Copy Link button -->
+
+        <h4>Copy the share link</h4>
+        <ul>
+          <li>Right after saving, click <b>Copy Link</b> (it changes to <i>&ldquo;Copied!&rdquo;</i>).</li>
+          <li>Later: open <b>My Trips</b>, click <b>Load on Map</b> next to the trip, then copy the address from your browser's address bar. It's the same share link.</li>
+        </ul>
+        <p>Share links look like <code>https://www.photoonmaps.com/?kmz=trip/&lt;your-folder&gt;/&lt;trip-name&gt;/&lt;trip-name&gt;.kmz</code>.</p>
+
+        <h4>What people with the link can see</h4>
+        <p><b>Anyone who has the link can open the trip. They don't need an account, and there is no password.</b> They can see:</p>
+        <ul>
+          <li>every photo in the trip, its file name, date taken and <b>exact GPS coordinates</b>, plus the path between photos;</li>
+          <li>the <b>full-size original</b> photos, if you saved with Original resolution;</li>
+          <li>the trip name and your folder name, which is based on the part of your email address before the <code>@</code>.</li>
+        </ul>
+        <p>They can also download the photos and the KMZ.</p>
+        <p>Before sharing, untick or remove any photos that show places you want to keep private, such as your home. Delete a trip to take its link down.</p>
+
+        <h4>My Trips</h4>
+        <p><b>My Trips</b> appears in the top bar when you're signed in. It lists your saved trips (newest first) with their size, image count and date.</p>
+        <ul>
+          <li><b>Load on Map</b> opens a saved trip in 3D.</li>
+          <li><b>Delete</b> removes the trip and all its files after you confirm. This frees storage and stops its share link from working. It can't be undone.</li>
+        </ul>
+        <!-- screenshot: "My Saved Trips" window with Load on Map and Delete buttons -->
+
+        <h4>Open the KMZ in Google Earth</h4>
+        <ul>
+          <li><b>Google Earth Pro (desktop):</b> choose <b>File &rarr; Open</b> and pick the <code>.kmz</code> file, or double-click the file.</li>
+          <li><b>Google Earth on the web</b> (earth.google.com): open <b>Projects</b>, create a new project and choose the option to import a KML/KMZ file from your computer. The exact wording can change.</li>
+          <li><b>Google Earth mobile app:</b> open the downloaded <code>.kmz</code> from your Files or Downloads app and choose Google Earth, or import it from <b>Projects</b> in the app.</li>
+        </ul>
+        <p>KMZ files saved with Original resolution contain compact photos plus a <b>View full-size original</b> link that opens the full-size photo from PhotoOnMaps, which needs an internet connection. For fully offline use, download an <b>Original-quality KMZ</b> instead.</p>
+      </section>
+
+      <!-- ============================================== 5. Plans -->
+      <section class="guide-card" id="plans">
+        <h3>5. Plans and billing</h3>
+        <p>Open <b>Service &rarr; Subscription plan</b> to see <b>Your Plan &amp; Storage</b>: your current plan, a <b>Saved storage</b> bar, and the upgrade options. You need to be signed in with a confirmed email address to buy a plan.</p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px;">
+          <thead>
+            <tr><th style="text-align: left; padding: 6px; border-bottom: 1px solid #dadce0;"></th><th style="text-align: left; padding: 6px; border-bottom: 1px solid #dadce0;">Free</th><th style="text-align: left; padding: 6px; border-bottom: 1px solid #dadce0;">Pro (subscription)</th><th style="text-align: left; padding: 6px; border-bottom: 1px solid #dadce0;">Lifetime Pro (one-time)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding: 6px; border-bottom: 1px solid #eee;">Map photos and download Compact KMZ</td><td style="padding: 6px; border-bottom: 1px solid #eee;">Yes</td><td style="padding: 6px; border-bottom: 1px solid #eee;">Yes</td><td style="padding: 6px; border-bottom: 1px solid #eee;">Yes</td></tr>
+            <tr><td style="padding: 6px; border-bottom: 1px solid #eee;">Download Original-quality KMZ (signed in)</td><td style="padding: 6px; border-bottom: 1px solid #eee;">Yes</td><td style="padding: 6px; border-bottom: 1px solid #eee;">Yes</td><td style="padding: 6px; border-bottom: 1px solid #eee;">Yes</td></tr>
+            <tr><td style="padding: 6px; border-bottom: 1px solid #eee;">Saved storage</td><td style="padding: 6px; border-bottom: 1px solid #eee;">1 GB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">20 GB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">20 GB</td></tr>
+            <tr><td style="padding: 6px; border-bottom: 1px solid #eee;">Largest single image</td><td style="padding: 6px; border-bottom: 1px solid #eee;">16 MB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">64 MB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">64 MB</td></tr>
+            <tr><td style="padding: 6px; border-bottom: 1px solid #eee;">Largest saved KMZ</td><td style="padding: 6px; border-bottom: 1px solid #eee;">64 MB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">64 MB</td><td style="padding: 6px; border-bottom: 1px solid #eee;">64 MB</td></tr>
+            <tr><td style="padding: 6px;">Host original-resolution photos</td><td style="padding: 6px;">No</td><td style="padding: 6px;">Yes</td><td style="padding: 6px;">Yes</td></tr>
+          </tbody>
+        </table>
+
+        <h4>Upgrade</h4>
+        <ul>
+          <li><b>Subscribe to Pro &mdash; 20 GB storage:</b> a recurring subscription. Stripe Checkout shows the billing interval and price before you pay.</li>
+          <li><b>Buy Lifetime Pro &mdash; one-time payment:</b> one payment permanently enables Pro limits. Stripe shows the final price before you pay.</li>
+        </ul>
+        <p>Payment is handled securely by Stripe. PhotoOnMaps never sees your card details. Promotion codes can be entered on the Stripe page. When you return, the panel shows <i>&ldquo;Payment confirmed. Pro is active on your account.&rdquo;</i> If it says it's still waiting for confirmation, refresh the panel after a moment.</p>
+        <!-- screenshot: "Your Plan & Storage" window on the Free plan with the Subscribe and Lifetime buttons -->
+
+        <h4>Manage or cancel a subscription</h4>
+        <p>Click <b>Manage Billing</b> in <b>Your Plan &amp; Storage</b> to open Stripe's billing portal, where you can update your card, see invoices or cancel. <b>Manage Billing</b> appears once you have made a purchase.</p>
+        <ul>
+          <li>After you cancel, Pro normally stays active until the end of the period you've paid for, then your account returns to Free.</li>
+          <li>Your saved trips are not deleted. If you're over the Free storage limit, you won't be able to save new trips until you delete some.</li>
+          <li>Buying Lifetime Pro does <b>not</b> cancel an existing subscription. Cancel it yourself in <b>Manage Billing</b>.</li>
+          <li>Lifetime Pro is not a subscription, so there's nothing to cancel.</li>
         </ul>
       </section>
 
-      <section class="guide-card">
-        <h3>3. Download or save a trip</h3>
-        <p>Everyone can use the compact option. Sign in or register to download an original-resolution KMZ for Google Earth. Hosting full-size originals on PhotoOnMaps requires Pro or Lifetime Pro. In <b>Save to Site</b>, choose Compact or Original resolution before saving.</p>
-        <p>Compact images use less space. Pro original uploads count toward your storage and image-size limits; hosted KMZ files are limited to 64 MiB. Hosted maps keep compact thumbnails and load full-size originals from the server only when opened. Anyone with the trip share link can view those originals. For offline Google Earth, use <b>Download Original-quality KMZ</b>, which embeds the full images. HEIC/HEIF and WebP images are converted to full-resolution JPEGs inside KMZs for compatibility.</p>
-        <p>Saving trips requires a confirmed email address. Your saved trips are available from <b>My Trips</b>.</p>
-      </section>
+      <!-- ============================================== 6. FAQ -->
+      <section class="guide-card" id="faq">
+        <h3>6. Privacy, troubleshooting and FAQ</h3>
 
-      <section class="guide-card">
-        <h3>4. Account, plans &amp; help</h3>
-        <p>Use the account menu to sign out. To recover access to your account, choose <b>Forgot password?</b> in the sign-in window. Open <b>Service</b> for Usage, this guide, and your subscription plan.</p>
+        <h4>Privacy</h4>
         <ul>
-          <li><a href="usage.html">Usage</a> shows login activity, saved links, and storage.</li>
-          <li><b>Subscription plan</b> shows your storage usage and available plans.</li>
-          <li>For technical account setup, consult the site's deployment documentation.</li>
+          <li>GPS data is read in your browser. Photos are uploaded only when you choose <b>Save to Site</b>.</li>
+          <li>Saved trips can be opened by anyone who has the link (see <a href="#save-share">What people with the link can see</a>).</li>
+          <li>Map tiles come from third-party providers, which receive normal map-tile requests from your browser.</li>
+          <li>Site visitor counts are approximate: one visit per browser session per UTC day. Only daily totals are stored. We don't record visitor IP addresses or device fingerprints.</li>
+          <li><b>Service &rarr; <a href="usage.html">Usage</a></b> shows your own sign-ins, saved links and storage.</li>
         </ul>
-        <p>Site traffic counts are approximate: one visitor session per browser session per UTC day. Only daily totals are stored; we do not record visitor IP addresses or device fingerprints.</p>
+
+        <h4>My photos don't show on the map</h4>
+        <ul>
+          <li>The photo has no GPS data. It's listed as <i>&ldquo;No GPS metadata found&rdquo;</i>. Check that location tagging was on when it was taken (see <a href="#add-photos">Add photos</a>).</li>
+          <li>Location was removed when the photo was shared or picked. Try the original file, or choose it from the Files app.</li>
+          <li>The photo's checkbox is unticked. Tick it again.</li>
+          <li>Your photos are in the list but you can't see the pins. Click <b>Reset 3D View</b>.</li>
+        </ul>
+
+        <h4>HEIC photos</h4>
+        <p>If HEIC photos show <i>&ldquo;No GPS metadata found&rdquo;</i> or no thumbnail, your browser can't display HEIC. Use Safari, or convert the photos to JPEG (on iPhone, <b>Settings &rarr; Camera &rarr; Formats &rarr; Most Compatible</b> makes new photos JPEG).</p>
+
+        <h4>Large uploads and save errors</h4>
+        <ul>
+          <li><i>&ldquo;KMZ files are limited to 64.0 MB&rdquo;</i>: untick some photos, split the trip into several saves, or use <b>Compact</b>.</li>
+          <li><i>&ldquo;This upload would exceed your &hellip; storage limit&rdquo;</i>: delete trips in <b>My Trips</b> or upgrade.</li>
+          <li><i>&ldquo;Each image is limited to &hellip; on your current plan&rdquo;</i>: use <b>Compact</b>, or upgrade to Pro for 64 MB images.</li>
+          <li><i>&ldquo;Please confirm your email address first&rdquo;</i>: click <b>Resend email</b> in the yellow banner and open the link.</li>
+          <li><i>&ldquo;Original-resolution server hosting requires a Pro plan&rdquo;</i>: choose <b>Compact</b>, or upgrade.</li>
+          <li>Original-resolution saves upload one photo at a time. Keep the page open until the save finishes. If it fails, save again with the same <b>Trip Name</b>: photos already uploaded are skipped.</li>
+        </ul>
+
+        <h4>A KMZ path won't load</h4>
+        <p>The status returns to <i>Ready</i> and nothing appears. Check the path, or download the file and open it with <b>+ Select or Drop Photos</b> instead.</p>
+
+        <h4>Can I delete my account?</h4>
+        <p>There's no self-service account deletion yet. Delete your trips in <b>My Trips</b>, then contact us to remove the account.</p>
+
+        <h4>Contact</h4>
+        <p>Choose <b>Service &rarr; Contact Us</b> in the top bar to email the PhotoOnMaps team.</p>
       </section>
     </div>
   </main>
