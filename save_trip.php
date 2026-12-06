@@ -67,6 +67,16 @@ if ($saveMode === 'kmz_only') {
         || !is_uploaded_file((string) $file['tmp_name'])) {
         json_fail('Only valid uploaded .kmz files are accepted.');
     }
+    // A KMZ is a ZIP archive: refuse anything that doesn't start with a ZIP
+    // local file header so arbitrary bytes can't be hosted as ".kmz".
+    $kmzHandle = @fopen((string) $file['tmp_name'], 'rb');
+    $kmzMagic = $kmzHandle ? fread($kmzHandle, 4) : false;
+    if ($kmzHandle) {
+        fclose($kmzHandle);
+    }
+    if ($kmzMagic !== "PK\x03\x04") {
+        json_fail('Only valid uploaded .kmz files are accepted.');
+    }
 
     $filename = $tripSlug . '.kmz';
     $destination = $tripDir . '/' . $filename;
