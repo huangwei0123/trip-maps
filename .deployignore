@@ -28,3 +28,11 @@ README
 *.ps1
 migrations/
 examples/
+
+# Claude harness & ops (never deploy to public_html)
+.claude/
+CLAUDE.md
+docs/
+tools/
+reports/
+utils/

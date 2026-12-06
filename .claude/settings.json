@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(php -l:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(node tools/monitor/site_check.mjs:*)",
+      "WebFetch(domain:www.photoonmaps.com)",
+      "WebFetch(domain:photoonmaps.com)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr merge:*)",
+      "Edit(./.cpanel.yml)",
+      "Edit(./.user.ini)",
+      "Edit(./stripe_webhook.php)",
+      "Edit(./lib/stripe.php)"
+    ],
+    "deny": [
+      "Read(./config.php)",
+      "Read(./photoonmaps-config.php)",
+      "Read(../photoonmaps-config.php)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./stats/**)",
+      "Read(./trip/**)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/php-lint.js\"" }
+        ]
+      }
+    ]
+  }
+}
