@@ -20,3 +20,6 @@ photoonmaps-config.php
 # Monitoring output (may contain traffic data; repo is public)
 reports/
 .claude/settings.local.json
+
+# Generated XSS test fixtures
+tools/tests/out/
