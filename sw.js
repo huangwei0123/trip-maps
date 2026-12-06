@@ -1,4 +1,4 @@
-const CACHE_NAME = "photoonmaps-v17";
+const CACHE_NAME = "photoonmaps-v18";
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -21,7 +21,9 @@ const APP_SHELL_ASSETS = [
   "js/kmz.js",
   "js/auth.js",
   "js/usage.js",
-  "js/visit.js"
+  "js/visit.js",
+  "js/safe.js",
+  "js/viewer.js"
 ];
 
 // 1. Pre-cache core HTML, CSS, and ES modules on install
