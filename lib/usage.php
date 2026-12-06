@@ -19,11 +19,17 @@ function usage_stats_dir(): string
     $dir = usage_root() . '/stats';
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);
+    }
+    // Write the protection files whenever they are missing, not only when the folder is
+    // created: a stats/ folder that predates this code may lack them.
+    if (!is_file($dir . '/.htaccess')) {
         @file_put_contents(
             $dir . '/.htaccess',
             "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n" .
             "<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\n"
         );
+    }
+    if (!is_file($dir . '/index.html')) {
         @file_put_contents($dir . '/index.html', '<!doctype html><title>Usage Stats</title>');
     }
     return $dir;
