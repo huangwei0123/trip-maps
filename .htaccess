@@ -21,7 +21,6 @@
 # ==== BEGIN PhotoOnMaps hardening (managed in git) ====
 Options -Indexes
 DirectoryIndex index.html index.php
-ServerSignature Off
 
 <IfModule mod_mime.c>
   AddType application/vnd.google-earth.kmz .kmz
@@ -64,7 +63,7 @@ ServerSignature Off
   RewriteRule (^|/)(config\.php|config\.sample\.php|photoonmaps-config\.php|error_log|README|app\.info)$ - [F,L,NC]
 
   # --- trip/: never run scripts, including double extensions (x.php.jpg) ---
-  RewriteRule ^trip/.*\.(php[0-9]?|phtml|phar|pht|phps|pl|py|cgi|sh|shtml)(\.|$) - [F,L,NC]
+  RewriteRule ^trip/.*\.(php[0-9]*|phtml|phar|pht|phps|pl|py|cgi|sh|shtml)(\.|$) - [F,L,NC]
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -75,6 +74,6 @@ ServerSignature Off
   Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), fullscreen=(self), clipboard-write=(self)"
   # Keep the CSP on ONE physical line (LiteSpeed does not reliably support "\" continuations).
-  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://server.arcgisonline.com https://s3.amazonaws.com; connect-src 'self' https: blob: data:; font-src 'self' data:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https:; connect-src 'self' https: blob: data:; font-src 'self' data:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 </IfModule>
 # ==== END PhotoOnMaps hardening ====

@@ -2,12 +2,12 @@
 # The only file under trip/ tracked in git (see .gitignore). Deployed by the normal .cpanel.yml rsync.
 # Do not add RewriteEngine (or any other mod_rewrite directive) here: that would stop the
 # root .htaccess rewrite rules applying in trip/.
-# Do not add an Options line: it returns HTTP 500 if AllowOverride lacks Options. The root
+# No Options line needed here: the root
 # "Options -Indexes" already applies here.
 # Do not add a bare php_flag: it returns HTTP 500 when PHP is not mod_php (FPM/CGI/LiteSpeed).
 
 # Deny every script extension, including double extensions such as x.php.jpg.
-<FilesMatch "\.(?i:php[0-9]?|phtml|phar|pht|phps|pl|py|cgi|sh|shtml|htaccess)(\.|$)">
+<FilesMatch "\.(?i:php[0-9]*|phtml|phar|pht|phps|pl|py|cgi|sh|shtml|htaccess)(\.|$)">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
