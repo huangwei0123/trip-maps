@@ -8,7 +8,7 @@ const MAX_DESC_LENGTH = 1000;
 const MAX_FILENAME_LENGTH = 120;
 // Characters that never belong in a legitimate image URL but are the
 // building blocks of an attribute/markup breakout.
-const SUSPICIOUS_URL_CHARS = /["'<>`]/;
+const SUSPICIOUS_URL_CHARS = /["<>`]/; // ' allowed: images are set via DOM APIs, and names like O'Brien.jpg are legitimate
 
 function safeFilename(value) {
   return String(value || "")

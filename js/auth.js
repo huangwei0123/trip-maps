@@ -2,7 +2,7 @@ import {
   buildKmzBlob,
   prepareOriginalImageAsset,
   resizeImageToBlob
-} from "./kmz.js?v=4";
+} from "./kmz.js?v=5";
 import { el, escapeHtml } from "./safe.js?v=1";
 
 /**

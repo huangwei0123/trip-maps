@@ -3,9 +3,9 @@ import {
   parseKmzBuffer,
   resizeImageToBlob,
   resolveKmzFetchUrl
-} from "./kmz.js?v=4";
+} from "./kmz.js?v=5";
 import { createMapController } from "./map.js?v=6";
-import { initAccountSystem } from "./auth.js?v=17";
+import { initAccountSystem } from "./auth.js?v=18";
 import { el, safeUrl } from "./safe.js?v=1";
 
 const THUMB_URL_RULES = { allow: ["blob:", "https:"] };

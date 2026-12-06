@@ -7,7 +7,7 @@
   <!-- Legacy page retired: it had its own unsafe KMZ parser. Forward to the
        main app and keep ?kmz=... (and any #hash). location.search is empty
        or starts with "?", so the target always stays on this origin. -->
-  <script>location.replace("/" + location.search + location.hash);</script>
+  <script src="js/legacy-redirect.js"></script>
   <meta http-equiv="refresh" content="0; url=/" />
   <link rel="canonical" href="/" />
 </head>
