@@ -16,3 +16,7 @@ config.php
 photoonmaps-config.php
 .env
 .cpanel.yml
+
+# Monitoring output (may contain traffic data; repo is public)
+reports/
+.claude/settings.local.json
