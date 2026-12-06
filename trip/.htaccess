@@ -1,0 +1,41 @@
+# User uploads: static files only. Never execute anything here.
+# The only file under trip/ tracked in git (see .gitignore). Deployed by the normal .cpanel.yml rsync.
+# Do not add RewriteEngine (or any other mod_rewrite directive) here: that would stop the
+# root .htaccess rewrite rules applying in trip/.
+# Do not add an Options line: it returns HTTP 500 if AllowOverride lacks Options. The root
+# "Options -Indexes" already applies here.
+# Do not add a bare php_flag: it returns HTTP 500 when PHP is not mod_php (FPM/CGI/LiteSpeed).
+
+# Deny every script extension, including double extensions such as x.php.jpg.
+<FilesMatch "\.(?i:php[0-9]?|phtml|phar|pht|phps|pl|py|cgi|sh|shtml|htaccess)(\.|$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Belt and braces: drop any script handlers / types inherited from the root (cPanel AddHandler).
+<IfModule mod_mime.c>
+  RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht .phps .pl .py .cgi .sh .shtml
+  RemoveType    .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht .phps .pl .py .cgi .sh .shtml
+</IfModule>
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine off
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Plain "set" (not "always"): the root's setifempty uses the same (onsuccess) table, so this
+  # replaces it instead of sending a second X-Content-Type-Options header.
+  Header set X-Content-Type-Options "nosniff"
+  Header always set Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+  # KMZ/KML are already public by share URL; let Google Earth web and other origins fetch them. No credentials.
+  <FilesMatch "\.(?i:kmz|kml)$">
+    Header set Access-Control-Allow-Origin "*"
+  </FilesMatch>
+</IfModule>
