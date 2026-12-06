@@ -1,4 +1,4 @@
-import { escapeHtml } from "./kmz.js";
+import { escapeHtml } from "./safe.js?v=1";
 
 const loadingEl = document.getElementById("usageLoading");
 const errorEl = document.getElementById("usageError");

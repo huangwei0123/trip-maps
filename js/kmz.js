@@ -1,9 +1,40 @@
-export function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+import { escapeHtml, safeUrl, isFiniteLatLon } from "./safe.js?v=1";
+
+// Re-exported so any importer that still expects it from kmz.js keeps working.
+export { escapeHtml };
+
+const MAX_NAME_LENGTH = 200;
+const MAX_DESC_LENGTH = 1000;
+const MAX_FILENAME_LENGTH = 120;
+// Characters that never belong in a legitimate image URL but are the
+// building blocks of an attribute/markup breakout.
+const SUSPICIOUS_URL_CHARS = /["'<>`]/;
+
+function safeFilename(value) {
+  return String(value || "")
+    .replace(/[^A-Za-z0-9._-]/g, "")
+    .slice(0, MAX_FILENAME_LENGTH);
+}
+
+function decodeUriSafe(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    // A malformed %-sequence must not abort the whole KMZ.
+    return value;
+  }
+}
+
+/**
+ * Accept a remote KMZ image only when both the raw attribute and its decoded
+ * form are plain https: URLs without markup characters. Returns the
+ * normalized raw URL (the browser decodes %-escapes itself) or "".
+ */
+function remoteImageUrl(rawSrc, decodedSrc) {
+  if (SUSPICIOUS_URL_CHARS.test(rawSrc) || SUSPICIOUS_URL_CHARS.test(decodedSrc)) return "";
+  const raw = safeUrl(rawSrc, { allow: ["https:"] });
+  const decoded = safeUrl(decodedSrc, { allow: ["https:"] });
+  return raw && decoded ? raw : "";
 }
 
 export function resolveKmzFetchUrl(inputUrl) {
@@ -161,41 +192,48 @@ export async function parseKmzBuffer(arrayBuffer) {
 
     const lon = parseFloat(coordParts[0]);
     const lat = parseFloat(coordParts[1]);
-    const alt = coordParts[2] ? parseFloat(coordParts[2]) : 0;
-    if (isNaN(lat) || isNaN(lon)) continue;
+    let alt = coordParts[2] ? parseFloat(coordParts[2]) : 0;
+    if (!isFiniteLatLon(lat, lon)) continue;
+    if (!Number.isFinite(alt)) alt = 0;
 
     const nameNode = pm.querySelector("name");
-    const name = nameNode ? nameNode.textContent.trim() : "Pinned Location";
+    const name = (nameNode ? nameNode.textContent.trim() : "").slice(0, MAX_NAME_LENGTH)
+      || "Pinned Location";
 
     const descNode = pm.querySelector("description");
     const descRaw = descNode ? descNode.textContent : "";
 
+    // Parsed into an inert document (no scripts run, nothing is fetched). Only
+    // its text and two validated attributes are used.
     const descDoc = parser.parseFromString(descRaw, "text/html");
     const imgEl = descDoc.querySelector("img");
     const originalLink = descDoc.querySelector('a[data-photoonmaps-original="true"]');
     let previewUrl = "";
     let matchedBlob = null;
     let originalUrl = null;
+    let rawSrc = "";
 
     if (imgEl) {
-      const srcAttr = decodeURIComponent(imgEl.getAttribute("src") || "").replace(/^\.?\//, "");
-      if (imageBlobMap[srcAttr]) {
-        previewUrl = imageBlobMap[srcAttr];
-        matchedBlob = rawImageBlobs[srcAttr];
-      } else if (/^https?:\/\//i.test(srcAttr)) {
-        previewUrl = srcAttr;
+      rawSrc = (imgEl.getAttribute("src") || "").trim();
+      const decodedSrc = decodeUriSafe(rawSrc);
+      const decodedKey = decodedSrc.replace(/^\.?\//, "");
+      const rawKey = rawSrc.replace(/^\.?\//, "");
+      const hasKey = (key) => Object.prototype.hasOwnProperty.call(imageBlobMap, key);
+      const blobKey = hasKey(decodedKey) ? decodedKey : (hasKey(rawKey) ? rawKey : null);
+      if (blobKey !== null) {
+        // Our own same-origin blob: URL; the zip entry name never reaches the DOM.
+        previewUrl = imageBlobMap[blobKey];
+        matchedBlob = rawImageBlobs[blobKey];
+      } else {
+        previewUrl = remoteImageUrl(rawSrc, decodedSrc);
       }
     }
     if (originalLink) {
-      const href = originalLink.getAttribute("href") || "";
-      try {
-        const resolvedUrl = new URL(href, window.location.href);
-        if (resolvedUrl.origin === window.location.origin) {
-          originalUrl = resolvedUrl.href;
-        }
-      } catch {
-        // Ignore invalid original-image links embedded in an external KMZ.
-      }
+      originalUrl = safeUrl(originalLink.getAttribute("href") || "", {
+        allow: ["same-origin"],
+        allowRelative: true,
+        sameOriginPathPrefix: "/trip/",
+      });
     }
 
     let plainDesc = descDoc.body.textContent.replace(/\s+/g, " ").trim();
@@ -205,7 +243,8 @@ export async function parseKmzBuffer(arrayBuffer) {
         ""
       )
       .replace(/^(?:(?:Details|Date Taken):\s*)+/i, "")
-      .trim();
+      .trim()
+      .slice(0, MAX_DESC_LENGTH);
 
     photos.push({
       id: crypto.randomUUID(),
@@ -218,7 +257,8 @@ export async function parseKmzBuffer(arrayBuffer) {
       previewUrl,
       resizedBlob: matchedBlob,
       originalBlob: matchedBlob,
-      originalName: imgEl ? (imgEl.getAttribute("src") || "").split(/[\\/]/).pop() : name,
+      originalName: (imgEl ? safeFilename(decodeUriSafe(rawSrc).split(/[\\/]/).pop()) : "")
+        || safeFilename(name) || "photo",
       originalUrl,
       enabled: true,
       marker: null,
