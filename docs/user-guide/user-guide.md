@@ -102,6 +102,11 @@ The demo trip that loads when you open the site is cleared automatically when yo
 - Choose a `.kmz` file with **+ Select or Drop Photos**, or drag it onto that area. It replaces what's currently on the map.
 - Or type a path into the **Load KMZ path** field (for example `examples/sanitas-20261121.kmz`) and click **Load**.
 
+For your safety, KMZ files made elsewhere (for example in Google Earth) are shown in a simplified way:
+
+- Placemark names and descriptions appear as plain text. Formatting, links and scripts inside a description are not shown.
+- Photos appear only when they are stored inside the KMZ or hosted on a secure `https://` address. Other photos show a placeholder.
+
 ### Size limits
 
 There is no size limit for mapping photos in your browser or downloading KMZ files. Limits apply only when you save to the site:
