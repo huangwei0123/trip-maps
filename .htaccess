@@ -1,0 +1,79 @@
+# ==== BEGIN server-preserved (verbatim copy of live public_html/.htaccess, YYYY-MM-DD) ====
+# !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+# !! OWNER ACTION REQUIRED BEFORE MERGE: this block is still a placeholder.               !!
+# !! Paste the full contents of the live public_html/.htaccess here (cPanel File Manager, !!
+# !! "Show Hidden Files"), replacing these comment lines, and set the date above.         !!
+# !! If no live file exists, replace them with: "# (no live file existed on YYYY-MM-DD)". !!
+# !!                                                                                      !!
+# !! The deploy (.cpanel.yml rsync) OVERWRITES the server's .htaccess with this file.     !!
+# !! If the live file has a PHP handler line, e.g.                                        !!
+# !!   # BEGIN cPanel-generated handler, do not edit                                      !!
+# !!   AddHandler application/x-httpd-ea-php8X .php .php8 .phtml                          !!
+# !! deploying without it may break PHP (pages 500 or download as source).                !!
+# !! Redact anything sensitive first: the repo is public.                                 !!
+# !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#
+# DO NOT EDIT BY HAND. If cPanel MultiPHP Manager changes the PHP version, it rewrites this
+# block on the server: copy the new server version back into git before the next deploy,
+# or the deploy will revert the PHP version.
+# ==== END server-preserved ====
+
+# ==== BEGIN PhotoOnMaps hardening (managed in git) ====
+Options -Indexes
+DirectoryIndex index.html index.php
+
+<IfModule mod_mime.c>
+  AddType application/vnd.google-earth.kmz .kmz
+  AddType application/vnd.google-earth.kml+xml .kml
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # --- Canonical scheme + host (Cloudflare-aware, loop-safe) ---
+  # Never redirect ACME/AutoSSL validation or the Stripe webhook (Stripe treats 3xx as failure).
+  # Only the bare apex is redirected; other hosts (addon/sub-domains) are left alone.
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{REQUEST_URI} !^/stripe_webhook\.php$
+  RewriteCond %{HTTP_HOST} ^photoonmaps\.com$ [NC]
+  RewriteRule ^ https://www.photoonmaps.com%{REQUEST_URI} [R=301,L]
+
+  # HTTP -> HTTPS on www, unless a proxy (Cloudflare) already terminated HTTPS.
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{REQUEST_URI} !^/stripe_webhook\.php$
+  RewriteCond %{HTTP_HOST} ^www\.photoonmaps\.com$ [NC]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{HTTP:CF-Visitor} !https
+  RewriteRule ^ https://www.photoonmaps.com%{REQUEST_URI} [R=301,L]
+
+  # --- Deny hidden files/dirs (.git, .user.ini, .cpanel.yml, .claude, .env, .htaccess...) except .well-known ---
+  RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+  # --- Deny internal / legacy / never-deployed directories ---
+  # lib/ = PHP includes only; stats/ = usage logs; users/ = legacy account files;
+  # migrations/ utils/ tools/ docs/ reports/ are deploy-ignored but may linger (rsync has no --delete).
+  # Anchored to the directory, so stats.php stays reachable.
+  RewriteRule ^(lib|stats|users|migrations|utils|tools|docs|reports)(/|$) - [F,L,NC]
+
+  # --- Deny source/ops file types anywhere ---
+  RewriteRule \.(sql|md|sh|ps1|py|bak|old|orig|swp|log|jsonl|dist|ya?ml)$ - [F,L,NC]
+
+  # --- Deny specific files ---
+  RewriteRule (^|/)(config\.php|config\.sample\.php|photoonmaps-config\.php|error_log|README|app\.info)$ - [F,L,NC]
+
+  # --- trip/: never run scripts, including double extensions (x.php.jpg) ---
+  RewriteRule ^trip/.*\.(php[0-9]*|phtml|phar|pht|phps|pl|py|cgi|sh|shtml)(\.|$) - [F,L,NC]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=86400"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  # PHP (lib/bootstrap.php, lib/page.php) already sends these on some responses: don't duplicate or override.
+  Header setifempty X-Content-Type-Options "nosniff"
+  Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), fullscreen=(self), clipboard-write=(self)"
+  # Keep the CSP on ONE physical line (LiteSpeed does not reliably support "\" continuations).
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https:; connect-src 'self' https: blob: data:; font-src 'self' data:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+</IfModule>
+# ==== END PhotoOnMaps hardening ====

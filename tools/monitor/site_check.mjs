@@ -104,7 +104,10 @@ else {
 const home = await get(BASE + "/");
 res.cloudflare = { server: home.headers.server === "cloudflare", challenged_paths: [] };
 // Headers from a challenge page are Cloudflare's, not ours, so only judge real pages.
-res.security_headers_missing = home.challenged ? "unknown (challenged)" : SEC_HEADERS.filter((h) => !(h in home.headers));
+res.security_headers_missing = home.challenged ? "unknown (challenged)" : SEC_HEADERS.filter((h) => !(h in home.headers) &&
+    !(h === "content-security-policy" && "content-security-policy-report-only" in home.headers));
+res.csp_mode = home.headers["content-security-policy"] ? "enforced"
+  : home.headers["content-security-policy-report-only"] ? "report-only" : "none";
 res.server_header = home.headers.server ?? null;
 res.x_powered_by = home.headers["x-powered-by"] ?? null;
 if (Array.isArray(res.security_headers_missing) && res.security_headers_missing.length) res.warnings.push("Missing security headers: " + res.security_headers_missing.join(", "));

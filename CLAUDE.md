@@ -9,7 +9,7 @@ Users drop geotagged photos onto a 3D map, explore the route, then download or s
 ## Stack
 - **Frontend:** static HTML + vanilla ES modules in `js/` (`app.js`, `map.js`, `kmz.js`, `auth.js`, `usage.js`, `visit.js`). CDN libraries: MapLibre GL 4.7.1, exifr 7.1.3, JSZip 3.10.1. PWA: `manifest.json`, `sw.js`. No build step and no npm.
 - **Backend:** PHP 8 with no Composer, plus MySQL (InnoDB, utf8mb4). Entry points sit in the root (`auth.php`, `save_trip.php`, `save_original.php`, `my_trips.php`, `billing.php`, `stripe_webhook.php`, `stats.php`, `verify.php`, `reset.php`). Shared code lives in `lib/`.
-- **Data:** the `users`, `auth_tokens`, `auth_throttle` and `stripe_events` tables (`schema.sql` plus `migrations/`). Trip files go in `trip/<folder_slug>/` and usage logs in `stats/` (`events.jsonl`, `visits.json`, `admins.json`). Both folders are server-only and git-ignored.
+- **Data:** the `users`, `auth_tokens`, `auth_throttle` and `stripe_events` tables (`schema.sql` plus `migrations/`). Trip files go in `trip/<folder_slug>/` and usage logs in `stats/` (`events.jsonl`, `visits.json`, `admins.json`). Both folders are server-only and git-ignored (except `trip/.htaccess`).
 - **Config:** `photoonmaps-config.php` sits one level above the web root (template: `config.sample.php`). **Never read, print, or commit the real config.**
 - **Billing:** Stripe Checkout and webhooks (`lib/stripe.php`, `BILLING-SETUP.md`). Plan limits are in `config['plans']`.
 
@@ -18,6 +18,8 @@ Users drop geotagged photos onto a 3D map, explore the route, then download or s
 - Anything that must not be public on the web server **must** be listed in `.deployignore` (`.claude/`, `docs/`, `tools/`, `reports/`, `*.md` already are).
 - No `--delete` in rsync, so removing a file from the repo does **not** remove it from the server.
 - `.user.ini` sets PHP upload limits for HostGator.
+- The root `.htaccess` is deployed and **overwrites** the server copy. Its top `server-preserved` block holds the cPanel PHP handler lines: after changing the PHP version in MultiPHP Manager, copy the server's `server-preserved` block back into git before the next deploy.
+- `trip/.htaccess` (static files only, no script execution) is the only tracked file under `trip/` (`.gitignore`: `trip/*` + `!trip/.htaccess`). It deploys through the normal rsync; never add `trip/` to `.deployignore`.
 
 ## Conventions (all agents)
 - Work on a `feature/<slug>` branch. Never commit directly to `main`, never force-push, and never merge PRs. Merging is the owner's call.
