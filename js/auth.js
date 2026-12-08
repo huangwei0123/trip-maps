@@ -1,9 +1,9 @@
 import {
   buildKmzBlob,
-  escapeHtml,
   prepareOriginalImageAsset,
   resizeImageToBlob
-} from "./kmz.js?v=3";
+} from "./kmz.js?v=5";
+import { el, escapeHtml } from "./safe.js?v=1";
 
 /**
  * Account UI: email + password sign-in, registration, password reset by email,
@@ -932,16 +932,27 @@ export function initAccountSystem({ getActivePhotos, isConnectPathChecked, onLoa
 
         const infoDiv = document.createElement("div");
         infoDiv.style.cssText = "min-width:0; flex:1;";
-        infoDiv.innerHTML = `
-          <div style="font-weight:600; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-            ${escapeHtml(trip.slug)}
-          </div>
-          <div style="font-size:0.76rem; color:#5f6368; margin-top:2px;">
-            ${trip.kmz_path ? `${trip.size_kb} KB .KMZ` : "Images only"}
-            ${trip.image_count > 0 ? ` • ${trip.image_count} image(s)` : ""}
-            • ${escapeHtml(trip.updated_at)}
-          </div>
-        `;
+        const tripMeta = [
+          trip.kmz_path ? `${trip.size_kb} KB .KMZ` : "Images only",
+          trip.image_count > 0 ? `${trip.image_count} image(s)` : null,
+          String(trip.updated_at ?? ""),
+        ].filter(Boolean).join(" • ");
+        infoDiv.append(
+          el("div", {
+            textContent: String(trip.slug ?? ""),
+            style: {
+              fontWeight: "600",
+              fontSize: "0.9rem",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            },
+          }),
+          el("div", {
+            textContent: tripMeta,
+            style: { fontSize: "0.76rem", color: "#5f6368", marginTop: "2px" },
+          })
+        );
 
         const btnGroup = document.createElement("div");
         btnGroup.style.cssText = "display:flex; gap:6px; align-items:center;";

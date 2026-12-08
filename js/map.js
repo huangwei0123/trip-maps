@@ -1,4 +1,4 @@
-import { escapeHtml } from "./kmz.js";
+import { el as h, safeUrl } from "./safe.js?v=1";
 
 export function createMapController({ onPhotoPreview, onPinSelect }) {
   let mapReady = false;
@@ -188,20 +188,28 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
       el.className = "photo-pin";
       el.title = photo.name;
 
-      const popupEl = document.createElement("div");
-      popupEl.className = "popup-card";
-      popupEl.innerHTML = `
-        ${
-          photo.previewUrl
-            ? `<img src="${photo.previewUrl}" alt="${escapeHtml(photo.name)}" style="cursor:pointer;" title="Click to open full-size in preview window" />`
-            : ""
-        }
-        <strong>${escapeHtml(photo.name)}</strong>
-        <small class="popup-date">${escapeHtml(photo.dateStr || "Date not available")}</small>
-        <small class="popup-coordinates">Coordinates: ${photo.lat.toFixed(6)}, ${photo.lon.toFixed(6)}</small>
-      `;
+      const photoName = String(photo.name ?? "");
+      const popupImgUrl = photo.previewUrl
+        ? safeUrl(photo.previewUrl, { allow: ["blob:", "https:"] })
+        : null;
+      const popupImg = popupImgUrl
+        ? h("img", {
+          src: popupImgUrl,
+          alt: photoName,
+          title: "Click to open full-size in preview window",
+          style: { cursor: "pointer" },
+        })
+        : null;
+      const popupEl = h("div", { className: "popup-card" }, [
+        popupImg,
+        h("strong", { textContent: photoName }),
+        h("small", { className: "popup-date", textContent: String(photo.dateStr || "Date not available") }),
+        h("small", {
+          className: "popup-coordinates",
+          textContent: `Coordinates: ${photo.lat.toFixed(6)}, ${photo.lon.toFixed(6)}`,
+        }),
+      ]);
 
-      const popupImg = popupEl.querySelector("img");
       if (popupImg && onPhotoPreview) {
         popupImg.addEventListener("click", (e) => {
           e.stopPropagation();

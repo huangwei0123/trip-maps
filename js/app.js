@@ -1,12 +1,15 @@
 import {
   buildKmzBlob,
-  escapeHtml,
   parseKmzBuffer,
   resizeImageToBlob,
   resolveKmzFetchUrl
-} from "./kmz.js?v=3";
-import { createMapController } from "./map.js?v=5";
-import { initAccountSystem } from "./auth.js?v=16";
+} from "./kmz.js?v=5";
+import { createMapController } from "./map.js?v=6";
+import { initAccountSystem } from "./auth.js?v=18";
+import { el, safeUrl } from "./safe.js?v=1";
+
+const THUMB_URL_RULES = { allow: ["blob:", "https:"] };
+const VIEWER_URL_RULES = { allow: ["blob:", "https:", "same-origin"], allowRelative: true };
 
 const DEFAULT_DEMO_KMZ = "examples/sanitas-20261121.kmz";
 const FEATURED_PHOTO_NAME = "IMG_8882.JPEG";
@@ -60,23 +63,31 @@ function highlightSidebarItem(photoId) {
   }
 }
 
+function viewerUrlFor(photo) {
+  return safeUrl(photo.originalUrl || photo.previewUrl, VIEWER_URL_RULES)
+    || safeUrl(photo.previewUrl, VIEWER_URL_RULES);
+}
+
 function buildPreviewPayload(selectedItem) {
-  const visibleItems = getActivePhotos().filter((p) => p.previewUrl);
+  const visibleItems = getActivePhotos().filter((p) => p.previewUrl && viewerUrlFor(p));
   const items = visibleItems.map((p) => ({
     id: p.id,
-    url: p.originalUrl || p.previewUrl,
+    url: viewerUrlFor(p),
     name: p.name,
     meta: `Coordinates: ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}${p.dateStr ? ` • ${p.dateStr}` : ""}`,
   }));
 
   let idx = visibleItems.findIndex((p) => p.id === selectedItem.id);
   if (idx === -1) {
-    items.unshift({
-      id: selectedItem.id,
-      url: selectedItem.originalUrl || selectedItem.previewUrl,
-      name: selectedItem.name,
-      meta: selectedItem.dateStr || "No GPS Metadata",
-    });
+    const selectedUrl = viewerUrlFor(selectedItem);
+    if (selectedUrl) {
+      items.unshift({
+        id: selectedItem.id,
+        url: selectedUrl,
+        name: selectedItem.name,
+        meta: selectedItem.dateStr || "No GPS Metadata",
+      });
+    }
     idx = 0;
   }
 
@@ -120,6 +131,7 @@ document.addEventListener("keydown", (event) => {
 function openInSinglePreviewTab(item, returnFocus = null) {
   if (!item.previewUrl) return;
   const payload = buildPreviewPayload(item);
+  if (!payload.items.length) return;
   const viewerUrl = `viewer.html#${encodeURIComponent(JSON.stringify(payload))}`;
 
   // iOS browsers and in-app webviews may open window.open() outside the
@@ -226,7 +238,7 @@ function resetWorkspace(clearQueryParam = false) {
     }
   });
   geotaggedPhotos = [];
-  photoList.innerHTML = "";
+  photoList.replaceChildren();
   mapCtrl.clearMarkers();
 
   pageTitle.textContent = "PhotoOnMaps.com";
@@ -245,24 +257,32 @@ function appendSidebarItem(item, hasGps) {
     div.dataset.photoId = item.id;
   }
 
-  const thumbHtml = item.previewUrl
-    ? `<img src="${item.previewUrl}" alt="${escapeHtml(item.name)}" class="thumbnail-pic" />`
-    : `<div class="thumbnail-placeholder">📍</div>`;
+  const name = String(item.name ?? "");
+  const thumbUrl = item.previewUrl ? safeUrl(item.previewUrl, THUMB_URL_RULES) : null;
+  const canOpen = Boolean(item.previewUrl && viewerUrlFor(item));
 
-  div.innerHTML = `
-    ${hasGps ? `<input type="checkbox" class="pin-toggle" checked title="Include in map & KMZ" />` : ""}
-    ${thumbHtml}
-    <div class="photo-meta">
-      <div class="photo-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
-      <div class="photo-coords">
-        ${hasGps ? `${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}` : "No GPS metadata found"}
-      </div>
-    </div>
-    <div class="photo-actions">
-      ${item.previewUrl ? `<button class="open-tab-btn" title="Open full-size in preview window">Open</button>` : ""}
-      <button class="remove-item-btn" title="Remove from list">&times;</button>
-    </div>
-  `;
+  // Element.append() would stringify null, so drop the absent pieces.
+  div.append(...[
+    hasGps
+      ? el("input", { type: "checkbox", className: "pin-toggle", checked: true, title: "Include in map & KMZ" })
+      : null,
+    thumbUrl
+      ? el("img", { src: thumbUrl, alt: name, className: "thumbnail-pic" })
+      : el("div", { className: "thumbnail-placeholder", textContent: "📍" }),
+    el("div", { className: "photo-meta" }, [
+      el("div", { className: "photo-name", title: name, textContent: name }),
+      el("div", {
+        className: "photo-coords",
+        textContent: hasGps ? `${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}` : "No GPS metadata found",
+      }),
+    ]),
+    el("div", { className: "photo-actions" }, [
+      canOpen
+        ? el("button", { className: "open-tab-btn", title: "Open full-size in preview window", textContent: "Open" })
+        : null,
+      el("button", { className: "remove-item-btn", title: "Remove from list", textContent: "×" }),
+    ])
+  ].filter(Boolean));
 
   const openBtn = div.querySelector(".open-tab-btn");
   if (openBtn) {
