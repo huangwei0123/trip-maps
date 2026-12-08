@@ -1,0 +1,110 @@
+# ==== BEGIN server-preserved (cPanel-generated blocks from live public_html/.htaccess, 2026-12-08) ====
+# DO NOT EDIT BY HAND. cPanel (MultiPHP Manager / MultiPHP INI Editor) rewrites these blocks on
+# the server. The deploy (.cpanel.yml rsync) OVERWRITES the server's .htaccess with this file, so
+# after any change in cPanel, copy the new server version of these blocks back into git first,
+# or the next deploy will revert it (and a wrong AddHandler line breaks PHP).
+# The live file's manual "PhotoOnMaps: temporarily test canonical URL redirects" block was
+# intentionally NOT kept: the hardening block below replaces it (incl. /index.html -> /).
+
+# BEGIN cPanel-generated php ini directives, do not edit
+# Manual editing of this file may result in unexpected behavior.
+# To make changes to this file, use the cPanel MultiPHP INI Editor (Home >> Software >> MultiPHP INI Editor)
+# For more information, read our documentation (https://go.cpanel.net/EA4ModifyINI)
+<IfModule php8_module>
+   php_flag display_errors On
+   php_value max_execution_time 600
+   php_value max_input_time 1200
+   php_value max_input_vars 1000
+   php_value memory_limit 2048M
+   php_value post_max_size 2048M
+   php_value session.gc_maxlifetime 1440
+   php_value session.save_path "/var/cpanel/php/sessions/ea-php84"
+   php_value upload_max_filesize 2048M
+   php_flag zlib.output_compression Off
+</IfModule>
+<IfModule lsapi_module>
+   php_flag display_errors On
+   php_value max_execution_time 600
+   php_value max_input_time 1200
+   php_value max_input_vars 1000
+   php_value memory_limit 2048M
+   php_value post_max_size 2048M
+   php_value session.gc_maxlifetime 1440
+   php_value session.save_path "/var/cpanel/php/sessions/ea-php84"
+   php_value upload_max_filesize 2048M
+   php_flag zlib.output_compression Off
+</IfModule>
+# END cPanel-generated php ini directives, do not edit
+
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the “ea-php84” package as the default “PHP” programming language.
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php84___lsphp .php .php8 .phtml
+</IfModule>
+# php -- END cPanel-generated handler, do not edit
+# ==== END server-preserved ====
+
+# ==== BEGIN PhotoOnMaps hardening (managed in git) ====
+Options -Indexes
+DirectoryIndex index.html index.php
+
+<IfModule mod_mime.c>
+  AddType application/vnd.google-earth.kmz .kmz
+  AddType application/vnd.google-earth.kml+xml .kml
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # --- Canonical scheme + host (Cloudflare-aware, loop-safe) ---
+  # Never redirect ACME/AutoSSL validation or the Stripe webhook (Stripe treats 3xx as failure).
+  # Only the bare apex is redirected; other hosts (addon/sub-domains) are left alone.
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{REQUEST_URI} !^/stripe_webhook\.php$
+  RewriteCond %{HTTP_HOST} ^photoonmaps\.com$ [NC]
+  RewriteRule ^ https://www.photoonmaps.com%{REQUEST_URI} [R=301,L]
+
+  # HTTP -> HTTPS on www, unless a proxy (Cloudflare) already terminated HTTPS.
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{REQUEST_URI} !^/stripe_webhook\.php$
+  RewriteCond %{HTTP_HOST} ^www\.photoonmaps\.com$ [NC]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{HTTP:CF-Visitor} !https
+  RewriteRule ^ https://www.photoonmaps.com%{REQUEST_URI} [R=301,L]
+
+  # Serve the site root instead of /index.html (only for direct client requests, so the
+  # internal DirectoryIndex lookup for "/" never loops). The query string (?kmz=...) is kept.
+  RewriteCond %{THE_REQUEST} ^[A-Z]+\s/index\.html[\s?]
+  RewriteRule ^index\.html$ https://www.photoonmaps.com/ [R=301,L]
+
+  # --- Deny hidden files/dirs (.git, .user.ini, .cpanel.yml, .claude, .env, .htaccess...) except .well-known ---
+  RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+  # --- Deny internal / legacy / never-deployed directories ---
+  # lib/ = PHP includes only; stats/ = usage logs; users/ = legacy account files;
+  # migrations/ utils/ tools/ docs/ reports/ are deploy-ignored but may linger (rsync has no --delete).
+  # Anchored to the directory, so stats.php stays reachable.
+  RewriteRule ^(lib|stats|users|migrations|utils|tools|docs|reports)(/|$) - [F,L,NC]
+
+  # --- Deny source/ops file types anywhere ---
+  RewriteRule \.(sql|md|sh|ps1|py|bak|old|orig|swp|log|jsonl|dist|ya?ml)$ - [F,L,NC]
+
+  # --- Deny specific files ---
+  RewriteRule (^|/)(config\.php|config\.sample\.php|photoonmaps-config\.php|error_log|README|app\.info)$ - [F,L,NC]
+
+  # --- trip/: never run scripts, including double extensions (x.php.jpg) ---
+  RewriteRule ^trip/.*\.(php[0-9]*|phtml|phar|pht|phps|pl|py|cgi|sh|shtml)(\.|$) - [F,L,NC]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=86400"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  # PHP (lib/bootstrap.php, lib/page.php) already sends these on some responses: don't duplicate or override.
+  Header setifempty X-Content-Type-Options "nosniff"
+  Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), fullscreen=(self), clipboard-write=(self)"
+  # Keep the CSP on ONE physical line (LiteSpeed does not reliably support "\" continuations).
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https:; connect-src 'self' https: blob: data:; font-src 'self' data:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+</IfModule>
+# ==== END PhotoOnMaps hardening ====

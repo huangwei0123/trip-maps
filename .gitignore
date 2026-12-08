@@ -8,7 +8,8 @@ __pycache__/
 
 # Runtime data (legacy accounts, uploads, usage logs)
 users/
-trip/
+trip/*
+!trip/.htaccess
 stats/
 
 # Local config & secrets
