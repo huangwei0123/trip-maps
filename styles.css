@@ -694,10 +694,28 @@ button.save-btn:hover:not(:disabled) {
   backdrop-filter: blur(4px);
 }
 
+.photo-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pin-style-select {
+  width: 96px;
+  max-width: 24vw;
+  padding: 4px 3px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 0.68rem;
+}
+
 .photo-pin {
+  --pin-color: #ea4335;
   width: 30px;
   height: 30px;
-  background: #ea4335;
+  background: var(--pin-color);
   border: 2.5px solid #ffffff;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
@@ -714,6 +732,55 @@ button.save-btn:hover:not(:disabled) {
   height: 10px;
   background: #ffffff;
   border-radius: 50%;
+}
+
+.photo-pin.pin-circle {
+  border-radius: 50%;
+  transform: none;
+}
+
+.photo-pin.pin-star {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 95%, 50% 73%, 21% 95%, 32% 57%, 2% 35%, 39% 35%);
+  transform: none;
+}
+
+.photo-pin.pin-star::after {
+  width: 8px;
+  height: 8px;
+}
+
+.photo-pin.pin-diamond {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  transform: none;
+}
+
+.photo-pin.pin-camera {
+  width: 34px;
+  height: 25px;
+  border-radius: 6px;
+  transform: none;
+}
+
+.photo-pin.pin-camera::before {
+  position: absolute;
+  top: -4px;
+  left: 8px;
+  width: 14px;
+  height: 5px;
+  border: 2px solid #ffffff;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--pin-color);
+  content: "";
+}
+
+.photo-pin.pin-camera::after {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ffffff;
+  background: var(--pin-color);
 }
 
 .maplibregl-popup-content {
