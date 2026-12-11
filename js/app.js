@@ -3,9 +3,9 @@ import {
   parseKmzBuffer,
   resizeImageToBlob,
   resolveKmzFetchUrl
-} from "./kmz.js?v=6";
-import { createMapController } from "./map.js?v=7";
-import { initAccountSystem } from "./auth.js?v=19";
+} from "./kmz.js?v=7";
+import { createMapController } from "./map.js?v=8";
+import { initAccountSystem } from "./auth.js?v=20";
 import { el, safeUrl } from "./safe.js?v=1";
 import { DEFAULT_PIN_STYLE, PIN_STYLE_PRESETS, getPinStylePreset } from "./pins.js?v=1";
 
@@ -188,7 +188,8 @@ mapCtrl.onLoad(() => {
     mapCtrl.renderOverlays(getActivePhotos(), {
       connectPath: connectPathCheckbox.checked,
       use3d: terrain3dCheckbox.checked,
-      autoOpenPhotoName: FEATURED_PHOTO_NAME
+      autoOpenPhotoName: FEATURED_PHOTO_NAME,
+      autoOpenFirst: true
     });
   }
 });
@@ -223,12 +224,15 @@ function updateUI() {
   }
 }
 
-function refreshOverlays(autoOpenPhotoName = null) {
+// autoOpenFirst: after a fresh load, open the first photo's label + thumbnail
+// popup (or autoOpenPhotoName's, when that photo is present).
+function refreshOverlays({ autoOpenPhotoName = null, autoOpenFirst = false } = {}) {
   highlightSidebarItem(null);
   mapCtrl.renderOverlays(getActivePhotos(), {
     connectPath: connectPathCheckbox.checked,
     use3d: terrain3dCheckbox.checked,
-    autoOpenPhotoName
+    autoOpenPhotoName,
+    autoOpenFirst
   });
 }
 
@@ -381,7 +385,7 @@ async function loadKmzFromUrl(rawInput, updateBrowserUrl = false, autoOpenPhotoN
     geotaggedPhotos = photos;
     photos.forEach((p) => appendSidebarItem(p, true));
 
-    refreshOverlays(autoOpenPhotoName);
+    refreshOverlays({ autoOpenPhotoName, autoOpenFirst: true });
     updateUI();
     statusText.textContent = "Loaded in 3D";
 
@@ -415,7 +419,7 @@ async function handleFiles(fileList) {
     if (docTitle) pageTitle.textContent = `PhotoOnMaps — ${docTitle}`;
     geotaggedPhotos = photos;
     photos.forEach((p) => appendSidebarItem(p, true));
-    refreshOverlays();
+    refreshOverlays({ autoOpenFirst: true });
     updateUI();
     statusText.textContent = "Loaded in 3D";
     return;
@@ -462,7 +466,7 @@ async function handleFiles(fileList) {
   }
 
   geotaggedPhotos.sort((a, b) => a.date - b.date);
-  refreshOverlays();
+  refreshOverlays({ autoOpenFirst: true });
   updateUI();
   statusText.textContent = "Ready";
 }
