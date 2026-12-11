@@ -1,4 +1,5 @@
 import { el as h, safeUrl } from "./safe.js?v=1";
+import { getPinStylePreset } from "./pins.js?v=1";
 
 export function createMapController({ onPhotoPreview, onPinSelect }) {
   let mapReady = false;
@@ -123,6 +124,28 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     }
   }
 
+  function applyPinStyle(element, photo) {
+    const style = getPinStylePreset(photo.pinStyle);
+    if (element.dataset.pinStyleClass) element.classList.remove(element.dataset.pinStyleClass);
+    element.classList.add(style.cssClass);
+    element.dataset.pinStyleClass = style.cssClass;
+    element.style.setProperty("--pin-color", style.color);
+    element.title = String(photo.name ?? "");
+    element.setAttribute("aria-label", `${style.label}: ${element.title}`);
+  }
+
+  function setPhotoPinStyle(photo, styleId) {
+    if (!photo) return;
+    photo.pinStyle = getPinStylePreset(styleId).id;
+    if (photo.marker) applyPinStyle(photo.marker.getElement(), photo);
+  }
+
+  function closeOtherPopups(keepMarker) {
+    activeMarkers.forEach((m) => {
+      if (m !== keepMarker && m.getPopup() && m.getPopup().isOpen()) m.togglePopup();
+    });
+  }
+
   function updateRouteLine(activePhotos, connectPath) {
     if (!mapReady || !map.getSource("route-source")) return;
 
@@ -158,9 +181,7 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
 
   function flyToPhoto(photo, use3d, duration = 1400) {
     if (!photo || photo.enabled === false) return;
-    activeMarkers.forEach((m) => {
-      if (m !== photo.marker && m.getPopup().isOpen()) m.togglePopup();
-    });
+    closeOtherPopups(photo.marker);
 
     map.flyTo({
       center: [photo.lon, photo.lat],
@@ -186,7 +207,6 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     activePhotos.forEach((photo) => {
       const el = document.createElement("div");
       el.className = "photo-pin";
-      el.title = photo.name;
 
       const photoName = String(photo.name ?? "");
       const popupImgUrl = photo.previewUrl
@@ -225,6 +245,8 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
       const popup = new maplibregl.Popup({ offset: 22, maxWidth: "275px" }).setDOMContent(popupEl);
 
       popup.on("open", () => {
+        // One label + thumbnail popup at a time.
+        closeOtherPopups(photo.marker);
         if (onPinSelect) onPinSelect(photo);
       });
 
@@ -239,6 +261,8 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
         .setLngLat([photo.lon, photo.lat])
         .setPopup(popup)
         .addTo(map);
+      // After the Marker constructor, which sets its own aria-label.
+      applyPinStyle(el, photo);
 
       photo.marker = marker;
       activeMarkers.push(marker);
@@ -312,6 +336,7 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     onLoad,
     resize: () => map.resize(),
     setBasemap,
+    setPhotoPinStyle,
     clearMarkers,
     updateRouteLine,
     fitToPins,

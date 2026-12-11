@@ -3,10 +3,11 @@ import {
   parseKmzBuffer,
   resizeImageToBlob,
   resolveKmzFetchUrl
-} from "./kmz.js?v=5";
-import { createMapController } from "./map.js?v=6";
-import { initAccountSystem } from "./auth.js?v=18";
+} from "./kmz.js?v=6";
+import { createMapController } from "./map.js?v=7";
+import { initAccountSystem } from "./auth.js?v=19";
 import { el, safeUrl } from "./safe.js?v=1";
+import { DEFAULT_PIN_STYLE, PIN_STYLE_PRESETS, getPinStylePreset } from "./pins.js?v=1";
 
 const THUMB_URL_RULES = { allow: ["blob:", "https:"] };
 const VIEWER_URL_RULES = { allow: ["blob:", "https:", "same-origin"], allowRelative: true };
@@ -277,12 +278,31 @@ function appendSidebarItem(item, hasGps) {
       }),
     ]),
     el("div", { className: "photo-actions" }, [
+      hasGps
+        ? el("select", { className: "pin-style-select", title: "Choose map pin style" },
+          PIN_STYLE_PRESETS.map((style) => {
+            const option = el("option", { textContent: style.label });
+            option.value = style.id;
+            return option;
+          }))
+        : null,
       canOpen
         ? el("button", { className: "open-tab-btn", title: "Open full-size in preview window", textContent: "Open" })
         : null,
       el("button", { className: "remove-item-btn", title: "Remove from list", textContent: "×" }),
     ])
   ].filter(Boolean));
+
+  const pinStyleSelect = div.querySelector(".pin-style-select");
+  if (pinStyleSelect) {
+    pinStyleSelect.setAttribute("aria-label", `Map pin style for ${name}`);
+    pinStyleSelect.value = getPinStylePreset(item.pinStyle).id;
+    pinStyleSelect.addEventListener("click", (e) => e.stopPropagation());
+    pinStyleSelect.addEventListener("change", (e) => {
+      e.stopPropagation();
+      mapCtrl.setPhotoPinStyle(item, pinStyleSelect.value);
+    });
+  }
 
   const openBtn = div.querySelector(".open-tab-btn");
   if (openBtn) {
@@ -425,6 +445,7 @@ async function handleFiles(fileList) {
           resizedBlob,
           originalBlob: file,
           originalName: file.name,
+          pinStyle: DEFAULT_PIN_STYLE,
           enabled: true,
           marker: null,
         };

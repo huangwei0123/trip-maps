@@ -1,4 +1,4 @@
-const CACHE_NAME = "photoonmaps-v19";
+const CACHE_NAME = "photoonmaps-v20";
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -19,6 +19,7 @@ const APP_SHELL_ASSETS = [
   "js/app.js",
   "js/map.js",
   "js/kmz.js",
+  "js/pins.js",
   "js/auth.js",
   "js/usage.js",
   "js/visit.js",

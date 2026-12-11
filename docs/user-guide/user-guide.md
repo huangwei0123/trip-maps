@@ -136,7 +136,8 @@ These are the standard limits. **Service → Subscription plan** shows the limit
 
 ### Pins and the photo list
 
-- Click a photo in the list to fly to its pin. Click a pin to see its thumbnail, date and coordinates.
+- Click a photo in the list to fly to its pin. Click a pin to see its thumbnail, date and coordinates. Only one pin popup is open at a time.
+- Use the pin menu next to each photo to choose its pin style: red or blue pin, green circle, orange star, purple diamond or teal camera. Your choice is kept in downloaded and saved KMZ files.
 - Untick a photo's checkbox (*Include in map & KMZ*) to hide it from the map and from KMZ files and saves without removing it.
 - Click **×** to remove a photo from the list.
 
@@ -230,6 +231,8 @@ Before sharing, untick or remove any photos that show places you want to keep pr
 - **Google Earth Pro (desktop):** choose **File → Open** and pick the `.kmz` file, or double-click the file.
 - **Google Earth on the web** (earth.google.com): open **Projects**, create a new project and choose the option to import a KML/KMZ file from your computer. The exact wording can change.
 - **Google Earth mobile app:** open the downloaded `.kmz` from your Files or Downloads app and choose Google Earth, or import it from **Projects** in the app.
+
+Each photo appears in Google Earth with the pin style you chose. Click a pin to open a popup with the photo's name, a thumbnail, the date and the coordinates.
 
 KMZ files saved with Original resolution contain compact photos plus a **View full-size original** link that opens the full-size photo from PhotoOnMaps, which needs an internet connection. For fully offline use, download an **Original-quality KMZ** instead.
 

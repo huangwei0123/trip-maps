@@ -1,4 +1,5 @@
 import { escapeHtml, safeUrl, isFiniteLatLon } from "./safe.js?v=1";
+import { buildPinIconBlob, getPinStylePreset } from "./pins.js?v=1";
 
 // Re-exported so any importer that still expects it from kmz.js keeps working.
 export { escapeHtml };
@@ -200,6 +201,12 @@ export async function parseKmzBuffer(arrayBuffer) {
     const name = (nameNode ? nameNode.textContent.trim() : "").slice(0, MAX_NAME_LENGTH)
       || "Pinned Location";
 
+    // Our KMZs use #photoPin-<style id>; older ones (and other sources) fall back to red.
+    const styleUrl = (pm.querySelector("styleUrl")?.textContent || "").trim();
+    const pinStyle = getPinStylePreset(
+      styleUrl.startsWith("#photoPin-") ? styleUrl.slice("#photoPin-".length) : ""
+    ).id;
+
     const descNode = pm.querySelector("description");
     const descRaw = descNode ? descNode.textContent : "";
 
@@ -260,6 +267,7 @@ export async function parseKmzBuffer(arrayBuffer) {
       originalName: (imgEl ? safeFilename(decodeUriSafe(rawSrc).split(/[\\/]/).pop()) : "")
         || safeFilename(name) || "photo",
       originalUrl,
+      pinStyle,
       enabled: true,
       marker: null,
     });
@@ -272,18 +280,31 @@ export async function buildKmzBlob(activePhotos, docTitle, connectPath, imageQua
   const zip = new JSZip();
   const imgFolder = zip.folder("images");
 
+  // One icon + style per pin style actually used. Every style shares a balloon
+  // that shows the photo's label above its thumbnail when the pin is clicked.
+  const usedStyleIds = [...new Set(activePhotos.map((p) => getPinStylePreset(p.pinStyle).id))];
+  const pinStyleMarkup = [];
+  for (const styleId of usedStyleIds) {
+    imgFolder.file(`pins/${styleId}.png`, await buildPinIconBlob(styleId));
+    // Teardrop pins point at the spot with their tip; other shapes are centred on it.
+    const hotSpotY = getPinStylePreset(styleId).shape === "pin" ? "0" : "0.5";
+    pinStyleMarkup.push(`    <Style id="photoPin-${styleId}">
+      <IconStyle>
+        <scale>1.2</scale>
+        <hotSpot x="0.5" y="${hotSpotY}" xunits="fraction" yunits="fraction"/>
+        <Icon><href>images/pins/${styleId}.png</href></Icon>
+      </IconStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3 style="margin:0 0 6px">$[name]</h3>$[description]]]></text>
+      </BalloonStyle>
+    </Style>`);
+  }
+
   let kml = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
     <name>${escapeHtml(docTitle)}</name>
-    <Style id="photoPin">
-      <IconStyle>
-        <scale>1.2</scale>
-        <Icon>
-          <href>http://maps.google.com/mapfiles/kml/paddle/red-circle.png</href>
-        </Icon>
-      </IconStyle>
-    </Style>
+${pinStyleMarkup.join("\n")}
     <Style id="routeLine">
       <LineStyle>
         <color>ff0055ff</color>
@@ -294,13 +315,15 @@ export async function buildKmzBlob(activePhotos, docTitle, connectPath, imageQua
 
   for (let idx = 0; idx < activePhotos.length; idx++) {
     const photo = activePhotos[idx];
+    const pinStyleId = getPinStylePreset(photo.pinStyle).id;
     let imgHtml = "";
     const imageAsset = await getKmzImageAsset(photo, imageQuality);
     if (imageAsset) {
       const safeFilename = `photo_${idx + 1}.${imageAsset.extension}`;
       imgFolder.file(safeFilename, imageAsset.blob);
-      const widthAttribute = imageQuality === "original" ? "" : ' width="420"';
-      imgHtml = `<img src="images/${safeFilename}"${widthAttribute} /><br/>`;
+      // Always a thumbnail-sized image in the balloon; "original" quality still
+      // stores the full-resolution file inside the KMZ.
+      imgHtml = `<img src="images/${safeFilename}" width="320" /><br/>`;
     }
 
     const originalUrl = options.originalUrls && options.originalUrls[idx];
@@ -311,7 +334,7 @@ export async function buildKmzBlob(activePhotos, docTitle, connectPath, imageQua
 
     kml += `    <Placemark>
       <name>${escapeHtml(photo.name)}</name>
-      <styleUrl>#photoPin</styleUrl>
+      <styleUrl>#photoPin-${pinStyleId}</styleUrl>
       <description><![CDATA[${descHtml}]]></description>
       <Point>
         <coordinates>${photo.lon},${photo.lat},${photo.alt}</coordinates>
