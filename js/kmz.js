@@ -301,7 +301,7 @@ export async function buildKmzBlob(activePhotos, docTitle, connectPath, imageQua
   }
 
   let kml = `<?xml version="1.0" encoding="UTF-8"?>
-<kml xmlns="http://www.opengis.net/kml/2.2">
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
   <Document>
     <name>${escapeHtml(docTitle)}</name>
 ${pinStyleMarkup.join("\n")}
@@ -332,8 +332,10 @@ ${pinStyleMarkup.join("\n")}
       : "";
     const descHtml = `${imgHtml}${originalLinkHtml}<b>Details:</b> ${escapeHtml(photo.dateStr)}<br/><b>Coordinates:</b> ${photo.lat.toFixed(6)}, ${photo.lon.toFixed(6)}`;
 
+    // Google Earth opens the first photo's balloon when the file is opened.
+    const balloonOpen = idx === 0 ? "\n      <gx:balloonVisibility>1</gx:balloonVisibility>" : "";
     kml += `    <Placemark>
-      <name>${escapeHtml(photo.name)}</name>
+      <name>${escapeHtml(photo.name)}</name>${balloonOpen}
       <styleUrl>#photoPin-${pinStyleId}</styleUrl>
       <description><![CDATA[${descHtml}]]></description>
       <Point>

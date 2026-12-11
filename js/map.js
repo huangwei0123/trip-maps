@@ -5,6 +5,12 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
   let mapReady = false;
   let activeMarkers = [];
   let activeBasemap = "satellite";
+  let renderCount = 0;
+  // Popups are kept apart from their markers (no Marker.setPopup): MapLibre
+  // closes a marker's popup, and ignores clicks on the marker, whenever it
+  // judges the pin hidden behind 3D terrain. Managing them here keeps the
+  // auto-opened thumbnail popup up and every pin clickable.
+  const popupFor = new Map();
 
   const basemapLayers = {
     satellite: ["satellite-layer"],
@@ -117,8 +123,13 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
   map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-right");
 
   function clearMarkers() {
-    activeMarkers.forEach((m) => m.remove());
+    activeMarkers.forEach((m) => {
+      const popup = popupFor.get(m);
+      if (popup) popup.remove();
+      m.remove();
+    });
     activeMarkers = [];
+    popupFor.clear();
     if (mapReady && map.getSource("route-source")) {
       map.getSource("route-source").setData({ type: "FeatureCollection", features: [] });
     }
@@ -140,9 +151,25 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     if (photo.marker) applyPinStyle(photo.marker.getElement(), photo);
   }
 
+  function isPopupOpen(marker) {
+    const popup = marker && popupFor.get(marker);
+    return Boolean(popup && popup.isOpen());
+  }
+
+  function openMarkerPopup(marker) {
+    const popup = marker && popupFor.get(marker);
+    if (!popup || popup.isOpen()) return;
+    popup.setLngLat(marker.getLngLat()).addTo(map);
+  }
+
+  function toggleMarkerPopup(marker) {
+    if (isPopupOpen(marker)) popupFor.get(marker).remove();
+    else openMarkerPopup(marker);
+  }
+
   function closeOtherPopups(keepMarker) {
-    activeMarkers.forEach((m) => {
-      if (m !== keepMarker && m.getPopup() && m.getPopup().isOpen()) m.togglePopup();
+    popupFor.forEach((popup, m) => {
+      if (m !== keepMarker && popup.isOpen()) popup.remove();
     });
   }
 
@@ -191,14 +218,15 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
       essential: true
     });
 
-    if (photo.marker && !photo.marker.getPopup().isOpen()) {
-      photo.marker.togglePopup();
+    if (photo.marker && !isPopupOpen(photo.marker)) {
+      openMarkerPopup(photo.marker);
     } else if (onPinSelect) {
       onPinSelect(photo);
     }
   }
 
-  function renderOverlays(activePhotos, { connectPath, use3d, autoOpenPhotoName = null }) {
+  function renderOverlays(activePhotos, { connectPath, use3d, autoOpenPhotoName = null, autoOpenFirst = false }) {
+    const renderId = ++renderCount;
     clearMarkers();
     if (!activePhotos.length) return;
 
@@ -251,7 +279,7 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
       });
 
       popup.on("close", () => {
-        const anyStillOpen = activeMarkers.some((m) => m.getPopup() && m.getPopup().isOpen());
+        const anyStillOpen = activeMarkers.some((m) => isPopupOpen(m));
         if (!anyStillOpen && onPinSelect) {
           onPinSelect(null);
         }
@@ -259,10 +287,24 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
 
       const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
         .setLngLat([photo.lon, photo.lat])
-        .setPopup(popup)
         .addTo(map);
+      popupFor.set(marker, popup);
       // After the Marker constructor, which sets its own aria-label.
       applyPinStyle(el, photo);
+
+      // Click (or Enter/Space) toggles this pin's popup. stopPropagation keeps
+      // the map's click-to-close from closing it straight away.
+      el.tabIndex = 0;
+      el.setAttribute("role", "button");
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleMarkerPopup(marker);
+      });
+      el.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        toggleMarkerPopup(marker);
+      });
 
       photo.marker = marker;
       activeMarkers.push(marker);
@@ -275,11 +317,15 @@ export function createMapController({ onPhotoPreview, onPinSelect }) {
     updateRouteLine(activePhotos, connectPath);
     fitToPins(activePhotos, use3d, true);
 
-    if (featuredEntry && featuredEntry.marker) {
+    // Open the requested photo's popup, or else the first photo's, once the
+    // fit-to-pins animation has finished.
+    const openEntry = featuredEntry || (autoOpenFirst ? activePhotos[0] : null);
+    const openMarker = openEntry && openEntry.marker;
+    if (openMarker) {
       setTimeout(() => {
-        if (!featuredEntry.marker.getPopup().isOpen()) {
-          featuredEntry.marker.togglePopup();
-        }
+        // Skip if the overlays were re-rendered (or cleared) in the meantime.
+        if (renderId !== renderCount || !activeMarkers.includes(openMarker)) return;
+        openMarkerPopup(openMarker);
       }, 1600);
     }
   }
